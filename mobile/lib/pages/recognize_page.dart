@@ -56,7 +56,11 @@ class _RecognizePageState extends State<RecognizePage> {
       return;
     }
     final bytes = await file.readAsBytes();
-    setState(() => (_image, _items, _message) = (bytes, [], null));
+    setState(() {
+      _image = bytes;
+      _items = [];
+      _message = null;
+    });
     await _run(refine: false);
   }
 

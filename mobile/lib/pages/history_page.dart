@@ -28,7 +28,10 @@ class _HistoryPageState extends State<HistoryPage> {
   }
 
   Future<void> _load() async {
-    setState(() => (_data, _error) = (null, null));
+    setState(() {
+      _data = null;
+      _error = null;
+    });
     try {
       final h = await Api.instance.history(units[_unit], _anchor);
       if (mounted) setState(() => _data = h);

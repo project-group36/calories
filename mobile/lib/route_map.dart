@@ -42,7 +42,7 @@ class RouteMap extends StatelessWidget {
       children: [
         TileLayer(
           urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-          userAgentPackageName: 'tw.group36.calorie',
+          userAgentPackageName: 'tw.group36.calorie_app',
         ),
         PolylineLayer(polylines: [
           for (final s in segments)

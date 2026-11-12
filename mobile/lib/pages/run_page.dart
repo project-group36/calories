@@ -128,7 +128,12 @@ class _RunPageState extends State<RunPage> {
     try {
       final a = await Api.instance.addPoints(id, batch);
       _buffer.removeRange(0, batch.length); // 成功才移除；斷線時保留，下次一起補送
-      if (mounted) setState(() => (_km, _kcal) = (a.distanceKm, a.kcal));
+      if (mounted) {
+        setState(() {
+          _km = a.distanceKm;
+          _kcal = a.kcal;
+        });
+      }
     } catch (_) {}
   }
 

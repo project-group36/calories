@@ -53,7 +53,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     if (uploadSteps) await StepService.instance.upload();
     try {
       final s = await Api.instance.today();
-      if (mounted) setState(() => (_summary, _error) = (s, null));
+      if (mounted) {
+        setState(() {
+          _summary = s;
+          _error = null;
+        });
+      }
     } catch (e) {
       if (mounted) setState(() => _error = e);
     }
