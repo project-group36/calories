@@ -1,0 +1,40 @@
+"""讀取環境變數設定。所有機密（DB 密碼、Gemini Key、JWT secret）都只放在環境變數或 .env。"""
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+
+
+def _load_dotenv(path: Path) -> None:
+    """極簡 .env 讀取：KEY=VALUE 一行一個，已存在的環境變數不覆蓋。"""
+    if not path.exists():
+        return
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+
+
+_load_dotenv(BACKEND_DIR / ".env")
+
+
+@dataclass(frozen=True)
+class Settings:
+    database_url: str = field(default_factory=lambda: os.getenv("DATABASE_URL", f"sqlite:///{BACKEND_DIR / 'dev.db'}"))
+    jwt_secret: str = field(default_factory=lambda: os.getenv("JWT_SECRET", "dev-only-secret-change-me-in-production-0000"))
+    jwt_expire_days: int = field(default_factory=lambda: int(os.getenv("JWT_EXPIRE_DAYS", "30")))
+    gemini_api_key: str = field(default_factory=lambda: os.getenv("GEMINI_API_KEY", ""))
+    gemini_model: str = field(default_factory=lambda: os.getenv("GEMINI_MODEL", "gemini-2.5-flash"))
+    dem_path: Path = field(default_factory=lambda: Path(os.getenv("DEM_PATH", str(BACKEND_DIR / "data" / "campus_dem.npz"))))
+    elevation_fallback: str = field(default_factory=lambda: os.getenv("ELEVATION_FALLBACK", "open-meteo"))
+    password_iterations: int = field(default_factory=lambda: int(os.getenv("PASSWORD_ITERATIONS", "390000")))
+    timezone: ZoneInfo = field(default_factory=lambda: ZoneInfo("Asia/Taipei"))
+
+
+settings = Settings()

@@ -1,0 +1,12 @@
+# 讓 GitHub 語言統計只算我們自己寫的程式碼（Flutter 自動產生的 Android 專案不計）
+mobile/android/**   linguist-vendored
+mobile/ios/**       linguist-vendored
+mobile/web/**       linguist-vendored
+mobile/windows/**   linguist-vendored
+mobile/linux/**     linguist-vendored
+mobile/macos/**     linguist-vendored
+*.g.dart            linguist-generated
+
+* text=auto eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf

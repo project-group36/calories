@@ -1,0 +1,281 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+import '../api.dart';
+import '../models.dart';
+import '../theme.dart';
+import '../widgets.dart';
+
+/// ⑩ 歷史紀錄：日／週／月。彙總由後端 /history 計算，這裡只負責畫。
+class HistoryPage extends StatefulWidget {
+  const HistoryPage({super.key});
+  @override
+  State<HistoryPage> createState() => _HistoryPageState();
+}
+
+class _HistoryPageState extends State<HistoryPage> {
+  static const units = ['day', 'week', 'month'];
+  int _unit = 1;
+  DateTime _anchor = DateTime.now();
+  History? _data;
+  Object? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() => (_data, _error) = (null, null));
+    try {
+      final h = await Api.instance.history(units[_unit], _anchor);
+      if (mounted) setState(() => _data = h);
+    } catch (e) {
+      if (mounted) setState(() => _error = e);
+    }
+  }
+
+  void _shift(int dir) {
+    final a = _anchor;
+    _anchor = switch (_unit) {
+      0 => a.add(Duration(days: dir)),
+      1 => a.add(Duration(days: 7 * dir)),
+      _ => DateTime(a.year, a.month + dir, 1),
+    };
+    _load();
+  }
+
+  String _title(History h) {
+    String md(DateTime d) => '${d.month}/${d.day}';
+    const weekdays = ['一', '二', '三', '四', '五', '六', '日'];
+    return switch (h.unit) {
+      'day' => '${h.start.year}/${md(h.start)}（${weekdays[h.start.weekday - 1]}）',
+      'week' => '${md(h.start)} – ${md(h.end)}',
+      _ => '${h.start.year} 年 ${h.start.month} 月',
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final h = _data;
+    return Scaffold(
+      appBar: AppBar(title: const Text('歷史紀錄')),
+      body: ListView(padding: const EdgeInsets.all(16), children: [
+        Segmented(
+          labels: const ['日', '週', '月'],
+          index: _unit,
+          onChanged: (i) {
+            _unit = i;
+            _load();
+          },
+        ),
+        const SizedBox(height: 12),
+        AppCard(
+          child: Column(children: [
+            Row(children: [
+              IconButton(onPressed: () => _shift(-1), icon: const Icon(Icons.chevron_left)),
+              Expanded(
+                child: Text(h == null ? '' : _title(h),
+                    textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+              ),
+              IconButton(onPressed: () => _shift(1), icon: const Icon(Icons.chevron_right)),
+            ]),
+            if (_error != null)
+              Padding(padding: const EdgeInsets.all(16), child: Text('$_error', style: const TextStyle(color: AppColors.red)))
+            else if (h == null)
+              const Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator())
+            else
+              switch (h.unit) { 'day' => _day(h), 'week' => _week(h), _ => _month(h) },
+          ]),
+        ),
+        if (h != null && h.unit != 'day') ...[
+          const SizedBox(height: 12),
+          AppCard(
+            child: Row(children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(h.unit == 'week' ? '本週累計淨熱量' : '本月累計淨熱量', style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                  KcalText(h.totalNet, size: 22),
+                ]),
+              ),
+              Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                const Text('平均每天', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                KcalText(h.avgNet),
+              ]),
+            ]),
+          ),
+        ],
+        if (h?.dayDetail != null) ...[
+          const SizedBox(height: 16),
+          const SectionLabel('當天明細'),
+          const SizedBox(height: 8),
+          for (final e in h!.dayDetail!.entries)
+            Padding(padding: const EdgeInsets.only(bottom: 8), child: EntryTile(entry: e)),
+        ],
+      ]),
+    );
+  }
+
+  Widget _day(History h) {
+    final d = h.days.first;
+    if (d.future) return const Padding(padding: EdgeInsets.all(24), child: Text('這一天還沒到'));
+    return Padding(
+      padding: const EdgeInsets.all(8),
+      child: Column(children: [
+        _line('攝取', KcalText(d.intake!)),
+        _line('消耗', KcalText(-d.burn!)),
+        const SizedBox(height: 12),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(vertical: 20),
+          decoration: BoxDecoration(
+            color: d.net! >= 0 ? AppColors.limeSoft : AppColors.redSoft,
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Column(children: [
+            const Text('Total', style: TextStyle(color: AppColors.muted)),
+            Text(signedKcal(d.net!), style: TextStyle(fontSize: 34, fontWeight: FontWeight.w800, color: kcalColor(d.net!))),
+            const Text('kcal', style: TextStyle(color: AppColors.muted)),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  Widget _line(String label, Widget value) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(children: [Text(label, style: const TextStyle(fontSize: 15)), const Spacer(), value]),
+      );
+
+  Widget _week(History h) => Column(children: [
+        SizedBox(height: 200, child: CustomPaint(size: Size.infinite, painter: _WeekPainter(h.days))),
+        const SizedBox(height: 8),
+        const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          _Legend(Color(0xFFCFE6A6), '攝取'),
+          _Legend(Color(0xFFF6C3BC), '消耗'),
+          _Legend(AppColors.ink, '收支結果', round: true),
+        ]),
+      ]);
+
+  Widget _month(History h) {
+    final lead = h.start.weekday % 7; // 週日開頭
+    const heads = ['日', '一', '二', '三', '四', '五', '六'];
+    final today = DateTime.now();
+    return Column(children: [
+      GridView.count(
+        crossAxisCount: 7,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        mainAxisSpacing: 4,
+        crossAxisSpacing: 4,
+        childAspectRatio: 0.85,
+        children: [
+          for (final w in heads)
+            Center(child: Text(w, style: const TextStyle(fontSize: 11, color: AppColors.muted, fontWeight: FontWeight.w600))),
+          for (var i = 0; i < lead; i++) const SizedBox(),
+          for (final d in h.days) _dayCell(d, today),
+        ],
+      ),
+      const SizedBox(height: 8),
+      const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        _Legend(AppColors.limeSoft, '攝取 > 消耗'),
+        _Legend(AppColors.redSoft, '消耗 > 攝取'),
+      ]),
+    ]);
+  }
+
+  Widget _dayCell(HistoryDay d, DateTime today) {
+    final isToday = d.date.year == today.year && d.date.month == today.month && d.date.day == today.day;
+    final net = d.net;
+    final bg = d.future || net == null ? Colors.transparent : (net >= 0 ? AppColors.limeSoft : AppColors.redSoft);
+    final fg = d.future || net == null ? const Color(0xFFC3C9B9) : kcalColor(net);
+    return GestureDetector(
+      onTap: d.future
+          ? null
+          : () {
+              _unit = 0;
+              _anchor = d.date;
+              _load();
+            },
+      child: Container(
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(8),
+          border: isToday ? Border.all(color: AppColors.ink, width: 2) : d.future ? Border.all(color: AppColors.line) : null,
+        ),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Text('${d.date.day}', style: TextStyle(fontWeight: FontWeight.w700, color: fg)),
+          if (net != null) FittedBox(child: Text(signedKcal(net), style: TextStyle(fontSize: 9, color: fg))),
+        ]),
+      ),
+    );
+  }
+}
+
+class _Legend extends StatelessWidget {
+  const _Legend(this.color, this.label, {this.round = false});
+  final Color color;
+  final String label;
+  final bool round;
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Container(
+            width: 10,
+            height: 10,
+            decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(round ? 5 : 3)),
+          ),
+          const SizedBox(width: 4),
+          Text(label, style: const TextStyle(fontSize: 11, color: AppColors.muted)),
+        ]),
+      );
+}
+
+/// 週長條圖：攝取往上（綠）、消耗往下（紅）、黑點為當天收支結果。
+class _WeekPainter extends CustomPainter {
+  _WeekPainter(this.days);
+  final List<HistoryDay> days;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const labelH = 22.0;
+    final chartH = size.height - labelH;
+    final mid = chartH / 2;
+    final maxV = days.fold<double>(500, (m, d) => math.max(m, math.max(d.intake ?? 0, d.burn ?? 0)));
+    final scale = (mid - 6) / maxV;
+    final slot = size.width / days.length;
+    final barW = math.min(18.0, slot * 0.45);
+    canvas.drawLine(Offset(0, mid), Offset(size.width, mid), Paint()..color = AppColors.ink..strokeWidth = 1);
+    const heads = ['日', '一', '二', '三', '四', '五', '六'];
+    final now = DateTime.now();
+
+    for (var i = 0; i < days.length; i++) {
+      final d = days[i];
+      final cx = slot * (i + 0.5);
+      final isToday = d.date.year == now.year && d.date.month == now.month && d.date.day == now.day;
+      if (!d.future) {
+        final up = (d.intake ?? 0) * scale, down = (d.burn ?? 0) * scale;
+        final r = Radius.circular(barW / 2.5);
+        canvas.drawRRect(RRect.fromLTRBR(cx - barW / 2, mid - up, cx + barW / 2, mid, r),
+            Paint()..color = isToday ? AppColors.lime : const Color(0xFFCFE6A6));
+        canvas.drawRRect(RRect.fromLTRBR(cx - barW / 2, mid, cx + barW / 2, mid + down, r),
+            Paint()..color = isToday ? AppColors.red : const Color(0xFFF6C3BC));
+        canvas.drawCircle(Offset(cx, mid - (d.net ?? 0) * scale), 5, Paint()..color = AppColors.ink);
+      }
+      final tp = TextPainter(
+        text: TextSpan(
+          text: heads[d.date.weekday % 7],
+          style: TextStyle(fontSize: 11, color: isToday ? AppColors.ink : AppColors.muted, fontWeight: isToday ? FontWeight.w700 : FontWeight.w400),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      tp.paint(canvas, Offset(cx - tp.width / 2, chartH + 6));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_WeekPainter old) => old.days != days;
+}

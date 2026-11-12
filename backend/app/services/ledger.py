@@ -1,0 +1,153 @@
+"""每日熱量收支計算（首頁 ① 與歷史頁 ⑩ 共用）。
+
+「每日歸零」不刪資料：資料一律保留，「今天」就是查詢台北時間今天範圍內的紀錄。
+基礎代謝不存資料庫，即時計算：今天 = 全天 BMR × 今天已過的比例；過去的日子 = 全天 BMR。
+"""
+from __future__ import annotations
+
+import calendar
+from collections import defaultdict
+from dataclasses import dataclass, field
+from datetime import date, datetime, timedelta
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from ..models import Activity, BurnLog, DailySteps, FoodLog, User
+from ..timeutil import day_bounds_utc, fraction_of_day_elapsed, local_today, to_local, utcnow
+from . import calc
+
+
+@dataclass
+class Entry:
+    """明細的一筆。kcal 帶正負號：攝取為正、消耗為負。"""
+
+    kind: str  # food | burn | run
+    id: int
+    name: str
+    kcal: float
+    time: datetime  # 台北時間
+    editable: bool
+    deletable: bool
+    extra: dict = field(default_factory=dict)
+
+
+@dataclass
+class DayTotals:
+    day: date
+    intake: float = 0.0
+    bmr: float = 0.0
+    steps: int = 0
+    steps_kcal: float = 0.0
+    manual_burn: float = 0.0
+    run_burn: float = 0.0
+    future: bool = False
+    entries: list[Entry] = field(default_factory=list)
+
+    @property
+    def burn(self) -> float:
+        return self.bmr + self.steps_kcal + self.manual_burn + self.run_burn
+
+    @property
+    def net(self) -> float:
+        return self.intake - self.burn
+
+
+def profile_complete(user: User) -> bool:
+    return all([user.gender, user.birthday, user.height_cm, user.weight_kg])
+
+
+def daily_bmr(user: User, day: date) -> float:
+    if not profile_complete(user):
+        return 0.0
+    age = calc.age_from_birthday(user.birthday, day)
+    return calc.bmr_mifflin(user.gender, user.weight_kg, user.height_cm, age)
+
+
+def compute_days(db: Session, user: User, start: date, end: date, now_utc: datetime | None = None) -> list[DayTotals]:
+    """計算 [start, end] 每一天（含首尾）的收支。一次查出整段資料再依台北日期分組。"""
+    now = now_utc or utcnow()
+    today = local_today(now)
+    lo, _ = day_bounds_utc(start)
+    _, hi = day_bounds_utc(end)
+
+    days = {start + timedelta(n): DayTotals(day=start + timedelta(n)) for n in range((end - start).days + 1)}
+
+    foods = db.scalars(
+        select(FoodLog).where(FoodLog.user_id == user.id, FoodLog.eaten_at >= lo, FoodLog.eaten_at < hi)
+    )
+    for f in foods:
+        local = to_local(f.eaten_at)
+        d = days.get(local.date())
+        if d:
+            d.intake += f.kcal
+            d.entries.append(
+                Entry("food", f.id, f.name, f.kcal, local, True, True,
+                      {"source": f.source, "store": f.store, "portion": f.portion,
+                       "sweetness": f.sweetness, "ice": f.ice, "note": f.note})
+            )
+
+    burns = db.scalars(
+        select(BurnLog).where(BurnLog.user_id == user.id, BurnLog.logged_at >= lo, BurnLog.logged_at < hi)
+    )
+    for b in burns:
+        local = to_local(b.logged_at)
+        d = days.get(local.date())
+        if d:
+            d.manual_burn += b.kcal
+            d.entries.append(Entry("burn", b.id, b.name, -b.kcal, local, True, True))
+
+    runs = db.scalars(
+        select(Activity).where(
+            Activity.user_id == user.id, Activity.status == "finished",
+            Activity.started_at >= lo, Activity.started_at < hi,
+        )
+    )
+    steps_during: dict[date, int] = defaultdict(int)
+    for a in runs:
+        local = to_local(a.started_at)
+        d = days.get(local.date())
+        if d:
+            d.run_burn += a.kcal
+            steps_during[local.date()] += a.steps_during
+            d.entries.append(
+                Entry("run", a.id, f"跑步 {a.distance_m / 1000:.2f} km", -a.kcal, local, False, True,
+                      {"distance_m": a.distance_m, "duration_s": a.duration_s})
+            )
+
+    step_rows = db.scalars(
+        select(DailySteps).where(DailySteps.user_id == user.id, DailySteps.day >= start, DailySteps.day <= end)
+    )
+    for s in step_rows:
+        d = days.get(s.day)
+        if d:
+            d.steps = s.steps
+
+    for day, d in days.items():
+        d.future = day > today
+        if d.future:
+            continue
+        d.bmr = daily_bmr(user, day) * fraction_of_day_elapsed(day, now)
+        walking_steps = max(d.steps - steps_during[day], 0)  # 跑步期間的步數已算在跑步熱量裡
+        if profile_complete(user):
+            d.steps_kcal = calc.walking_kcal_from_steps(walking_steps, user.gender, user.height_cm, user.weight_kg)
+        d.entries.sort(key=lambda e: e.time, reverse=True)
+
+    return [days[k] for k in sorted(days)]
+
+
+def compute_day(db: Session, user: User, day: date, now_utc: datetime | None = None) -> DayTotals:
+    return compute_days(db, user, day, day, now_utc)[0]
+
+
+def period_range(unit: str, anchor: date) -> tuple[date, date]:
+    """日：當天；週：週日到週六（和月曆一致）；月：整個月。"""
+    if unit == "day":
+        return anchor, anchor
+    if unit == "week":
+        start = anchor - timedelta(days=(anchor.weekday() + 1) % 7)
+        return start, start + timedelta(days=6)
+    if unit == "month":
+        last = calendar.monthrange(anchor.year, anchor.month)[1]
+        return anchor.replace(day=1), anchor.replace(day=last)
+    raise ValueError(f"unknown unit: {unit}")

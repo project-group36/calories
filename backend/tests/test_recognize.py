@@ -1,0 +1,108 @@
+import pytest
+
+from app import deps
+from app.main import app
+from app.models import CampusFood
+from app.services.gemini import AiItem, AiLabel, AiResult, GeminiUnavailable, UserHints, hints_prompt, postprocess
+
+JPEG = b"\xff\xd8\xff\xe0fake-jpeg"
+
+
+def item(**kw):
+    base = dict(name="雞腿便當", kcal=780, portion="一人份", portion_ratio=1.0, is_drink=False, confidence=0.8)
+    return AiItem(**{**base, **kw})
+
+
+class FakeRecognizer:
+    def __init__(self, result=None, label=None, fail=False):
+        self.result, self.label, self.fail = result, label, fail
+        self.prompts = []
+
+    def recognize_food(self, image, mime, extra_prompt):
+        if self.fail:
+            raise GeminiUnavailable("AI 辨識暫時無法使用")
+        self.prompts.append(extra_prompt)
+        return self.result
+
+    def read_label(self, image, mime):
+        return self.label
+
+
+@pytest.fixture
+def fake_ai(client):
+    fake = FakeRecognizer(AiResult(is_food=True, items=[item()]))
+    app.dependency_overrides[deps.recognizer] = lambda: fake
+    return fake
+
+
+def upload(client, auth, path="/foods/recognize", data=None, mime="image/jpeg"):
+    return client.post(path, headers=auth, files={"image": ("a.jpg", JPEG, mime)}, data=data or {})
+
+
+def test_recognize_uses_ai_estimate(client, auth, fake_ai):
+    body = upload(client, auth).json()
+    assert body["is_food"] is True
+    assert body["items"][0] | {"name": "雞腿便當", "kcal": 780, "source": "ai"} == body["items"][0]
+    assert body["total_kcal"] == 780
+
+
+def test_campus_db_overrides_ai_with_portion_ratio(client, auth, fake_ai, db_session):
+    db_session.add(CampusFood(campus="NTHU", store="水木餐廳", item="雞腿便當", kcal=900, aliases="雞腿飯"))
+    db_session.commit()
+    fake_ai.result = AiResult(is_food=True, items=[item(name="雞腿飯", store_guess="水木", portion_ratio=0.8)])
+    it = upload(client, auth).json()["items"][0]
+    assert it["source"] == "campus_db"
+    assert it["kcal"] == 720
+    assert it["store"] == "水木"
+
+
+def test_drink_sweetness_conversion(db_session):
+    drink = item(name="珍珠奶茶", kcal=600, is_drink=True, base_kcal_without_sugar=300, sugar_kcal_full=200)
+    res = postprocess(db_session, AiResult(is_food=True, items=[drink]), UserHints(sweetness="半糖", ice="微冰"))
+    assert res.items[0].kcal == 400
+    assert res.items[0].sweetness == "半糖" and res.items[0].ice == "微冰"
+
+
+def test_hints_only_apply_name_when_single_item(db_session):
+    two = AiResult(is_food=True, items=[item(name="便當"), item(name="紅茶", is_drink=True, kcal=100)])
+    res = postprocess(db_session, two, UserHints(name="改名"))
+    assert [i.name for i in res.items] == ["便當", "紅茶"]
+    assert res.total_kcal == 880
+    assert res.items[0].sweetness is None
+
+
+def test_not_food(client, auth, fake_ai):
+    fake_ai.result = AiResult(is_food=False, items=[])
+    body = upload(client, auth).json()
+    assert body["is_food"] is False and "重新拍攝" in body["message"]
+
+
+def test_refine_sends_user_hints(client, auth, fake_ai):
+    upload(client, auth, "/foods/recognize/refine", {"name": "滷雞腿便當", "portion": "飯少一半", "note": "去皮"})
+    prompt = fake_ai.prompts[-1]
+    assert "滷雞腿便當" in prompt and "飯少一半" in prompt and "去皮" in prompt
+
+
+def test_label_mode(client, auth, fake_ai):
+    fake_ai.label = AiLabel(is_label=True, name="洋芋片", kcal_per_serving=150, servings_per_package=3)
+    body = upload(client, auth, data={"mode": "label"}).json()
+    assert body["total_kcal"] == 450 and body["items"][0]["source"] == "label"
+    body = upload(client, auth, data={"mode": "label", "servings": "1.5"}).json()
+    assert body["total_kcal"] == 225
+
+
+def test_rejects_non_image_and_empty(client, auth, fake_ai):
+    assert upload(client, auth, mime="application/pdf").status_code == 415
+    r = client.post("/foods/recognize", headers=auth, files={"image": ("a.jpg", b"", "image/jpeg")})
+    assert r.status_code == 400
+
+
+def test_gemini_failure_returns_503(client, auth):
+    app.dependency_overrides[deps.recognizer] = lambda: FakeRecognizer(fail=True)
+    r = upload(client, auth)
+    assert r.status_code == 503 and "AI" in r.json()["detail"]
+
+
+def test_hints_prompt_skips_empty():
+    p = hints_prompt(UserHints(name="A", store=None, note=""))
+    assert "品名：A" in p and "店家" not in p and "備註" not in p

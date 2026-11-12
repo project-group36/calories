@@ -1,0 +1,44 @@
+import 'package:flutter/material.dart';
+
+import '../api.dart';
+import '../models.dart';
+import '../theme.dart';
+
+/// ⑪ 公式列表。內容由後端 /formulas 提供。
+class FormulasPage extends StatelessWidget {
+  const FormulasPage({super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('計算公式')),
+        body: FutureBuilder<List<Formula>>(
+          future: Api.instance.formulas(),
+          builder: (context, snap) {
+            if (snap.hasError) return Center(child: Text('${snap.error}'));
+            if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+            return ListView(padding: const EdgeInsets.all(16), children: [
+              for (final f in snap.data!)
+                Container(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(16)),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(f.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    if (f.formula.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(color: AppColors.soft, borderRadius: BorderRadius.circular(8)),
+                        child: Text(f.formula, style: const TextStyle(fontSize: 13, height: 1.5)),
+                      ),
+                    ],
+                    const SizedBox(height: 6),
+                    Text(f.note, style: const TextStyle(fontSize: 12, color: AppColors.muted, height: 1.5)),
+                  ]),
+                ),
+            ]);
+          },
+        ),
+      );
+}

@@ -1,0 +1,267 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+import 'models.dart';
+import 'theme.dart';
+
+/// 熱量文字：正數綠色加「+」，負數紅色加「−」。全 App 共用同一規則。
+String signedKcal(num v) => v > 0 ? '+${v.round()}' : v < 0 ? '−${v.abs().round()}' : '0';
+Color kcalColor(num v) => v >= 0 ? AppColors.limeInk : AppColors.red;
+
+String hhmm(DateTime t) {
+  final h = t.hour, m = t.minute.toString().padLeft(2, '0');
+  final period = h < 11 ? '上午' : h < 13 ? '中午' : h < 18 ? '下午' : '晚上';
+  final h12 = h % 12 == 0 ? 12 : h % 12;
+  return '$period $h12:$m';
+}
+
+String duration(double seconds) {
+  final s = seconds.round();
+  return '${s ~/ 3600}:${(s % 3600 ~/ 60).toString().padLeft(2, '0')}:${(s % 60).toString().padLeft(2, '0')}';
+}
+
+void showError(BuildContext context, Object e) =>
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+
+class AppCard extends StatelessWidget {
+  const AppCard({super.key, required this.child, this.padding = const EdgeInsets.all(14), this.color = AppColors.card});
+  final Widget child;
+  final EdgeInsets padding;
+  final Color color;
+  @override
+  Widget build(BuildContext context) =>
+      Container(padding: padding, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(18)), child: child);
+}
+
+class IconTile extends StatelessWidget {
+  const IconTile(this.icon, {super.key, required this.positive, this.size = 34});
+  final IconData icon;
+  final bool positive;
+  final double size;
+  @override
+  Widget build(BuildContext context) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: positive ? AppColors.limeSoft : AppColors.redSoft,
+          borderRadius: BorderRadius.circular(size * 0.3),
+        ),
+        child: Icon(icon, size: size * 0.55, color: positive ? AppColors.limeInk : AppColors.red),
+      );
+}
+
+IconData entryIcon(String kind) => switch (kind) { 'food' => Icons.restaurant, 'run' => Icons.directions_run, _ => Icons.local_fire_department };
+
+/// 明細的一筆（① ③ ④ 共用）。可刪除的項目左滑刪除。
+class EntryTile extends StatelessWidget {
+  const EntryTile({super.key, required this.entry, this.onTap, this.onDelete});
+  final Entry entry;
+  final VoidCallback? onTap;
+  final Future<void> Function()? onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final tile = Material(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(children: [
+            IconTile(entryIcon(entry.kind), positive: entry.kcal >= 0),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(entry.name, style: const TextStyle(fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis),
+                Text(hhmm(entry.time), style: const TextStyle(fontSize: 11, color: AppColors.muted)),
+              ]),
+            ),
+            KcalText(entry.kcal),
+          ]),
+        ),
+      ),
+    );
+    if (!entry.deletable || onDelete == null) return tile;
+    return Dismissible(
+      key: ValueKey('${entry.kind}-${entry.id}'),
+      direction: DismissDirection.endToStart,
+      background: Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: 20),
+        decoration: BoxDecoration(color: AppColors.red, borderRadius: BorderRadius.circular(16)),
+        child: const Text('刪除', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+      ),
+      confirmDismiss: (_) async {
+        try {
+          await onDelete!();
+          return true;
+        } catch (e) {
+          if (context.mounted) showError(context, e);
+          return false;
+        }
+      },
+      child: tile,
+    );
+  }
+}
+
+class KcalText extends StatelessWidget {
+  const KcalText(this.kcal, {super.key, this.size = 14});
+  final num kcal;
+  final double size;
+  @override
+  Widget build(BuildContext context) => Text.rich(
+        TextSpan(children: [
+          TextSpan(text: signedKcal(kcal), style: TextStyle(fontSize: size, fontWeight: FontWeight.w700)),
+          TextSpan(text: ' kcal', style: TextStyle(fontSize: size * 0.72, fontWeight: FontWeight.w500)),
+        ]),
+        style: TextStyle(color: kcalColor(kcal), fontFeatures: const [FontFeature.tabularFigures()]),
+      );
+}
+
+/// 膠囊形切換（③④ 攝取／消耗、⑨ 登入／註冊、⑩ 日週月）。
+class Segmented extends StatelessWidget {
+  const Segmented({super.key, required this.labels, required this.index, required this.onChanged});
+  final List<String> labels;
+  final int index;
+  final ValueChanged<int> onChanged;
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(color: AppColors.soft, borderRadius: BorderRadius.circular(999)),
+        child: Row(children: [
+          for (var i = 0; i < labels.length; i++)
+            Expanded(
+              child: GestureDetector(
+                onTap: () => onChanged(i),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  decoration: BoxDecoration(
+                    color: i == index ? AppColors.ink : Colors.transparent,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(labels[i],
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontWeight: FontWeight.w600, color: i == index ? Colors.white : AppColors.muted)),
+                ),
+              ),
+            ),
+        ]),
+      );
+}
+
+/// ③④ 共用數字鍵盤。左下角鍵由 [leftKey] 決定（拍照或去運動）。
+class NumberPad extends StatelessWidget {
+  const NumberPad({super.key, required this.onKey, required this.onOk, required this.leftKey});
+  final ValueChanged<String> onKey; // '0'-'9' '.' 'del' 'ac'
+  final VoidCallback onOk;
+  final Widget leftKey;
+
+  Widget _key(String label, {Color? bg, Widget? child, VoidCallback? onTap}) => Material(
+        color: bg ?? AppColors.card,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap ?? () => onKey(label),
+          child: Center(child: child ?? Text(label, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600))),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    const gap = 8.0;
+    Widget row(List<Widget> keys) => Expanded(
+          child: Row(children: [for (final k in keys) ...[Expanded(child: k), if (k != keys.last) const SizedBox(width: gap)]]),
+        );
+    return SizedBox(
+      height: 4 * 46 + 3 * gap,
+      child: Row(children: [
+        Expanded(
+          flex: 3,
+          child: Column(children: [
+            row([_key('7'), _key('8'), _key('9')]),
+            const SizedBox(height: gap),
+            row([_key('4'), _key('5'), _key('6')]),
+            const SizedBox(height: gap),
+            row([_key('1'), _key('2'), _key('3')]),
+            const SizedBox(height: gap),
+            row([leftKey, _key('0'), _key('.')]),
+          ]),
+        ),
+        const SizedBox(width: gap),
+        Expanded(
+          child: Column(children: [
+            Expanded(child: _key('del', bg: AppColors.soft, child: const Icon(Icons.backspace_outlined, size: 20))),
+            const SizedBox(height: gap),
+            Expanded(child: _key('ac', bg: AppColors.soft, child: const Text('AC', style: TextStyle(fontWeight: FontWeight.w700)))),
+            const SizedBox(height: gap),
+            Expanded(
+              flex: 2,
+              child: _key('ok', bg: AppColors.lime, onTap: onOk,
+                  child: const Text('OK', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
+            ),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+/// 首頁圓環：綠色弧為攝取、紅色弧為消耗的比例，中間顯示淨熱量。
+class BalanceRing extends StatelessWidget {
+  const BalanceRing({super.key, required this.intake, required this.burn, required this.net});
+  final double intake, burn, net;
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: 120,
+        height: 120,
+        child: CustomPaint(
+          painter: _RingPainter(intake, burn),
+          child: Center(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(signedKcal(net), style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: kcalColor(net))),
+              const Text('淨熱量 kcal', style: TextStyle(fontSize: 10, color: AppColors.muted)),
+            ]),
+          ),
+        ),
+      );
+}
+
+class _RingPainter extends CustomPainter {
+  _RingPainter(this.intake, this.burn);
+  final double intake, burn;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final ring = rect.deflate(8);
+    Paint p(Color c) => Paint()
+      ..color = c
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 11
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(ring, 0, math.pi * 2, false, p(Colors.white));
+    final total = intake + burn;
+    if (total <= 0) return;
+    const gap = 0.12;
+    final sweepIn = math.max(0.0, math.pi * 2 * intake / total - gap);
+    final sweepOut = math.max(0.0, math.pi * 2 * burn / total - gap);
+    const start = -math.pi / 2;
+    if (sweepIn > 0) canvas.drawArc(ring, start + gap / 2, sweepIn, false, p(AppColors.lime));
+    if (sweepOut > 0) canvas.drawArc(ring, start + gap / 2 + sweepIn + gap, sweepOut, false, p(AppColors.red));
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) => old.intake != intake || old.burn != burn;
+}
+
+class SectionLabel extends StatelessWidget {
+  const SectionLabel(this.text, {super.key});
+  final String text;
+  @override
+  Widget build(BuildContext context) => Text(text,
+      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.muted, letterSpacing: .5));
+}

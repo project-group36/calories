@@ -1,0 +1,139 @@
+// 後端回傳資料的簡單對應。欄位名稱與後端 /docs 一致。
+
+double _d(dynamic v) => (v as num?)?.toDouble() ?? 0;
+DateTime _t(dynamic v) => DateTime.parse(v as String).toLocal();
+DateTime _utc(dynamic v) => DateTime.parse('${v as String}Z').toLocal(); // 後端存 UTC、不帶時區
+
+class Profile {
+  Profile.fromJson(Map<String, dynamic> j)
+      : username = j['username'],
+        displayName = j['display_name'],
+        gender = j['gender'],
+        birthday = j['birthday'] == null ? null : DateTime.parse(j['birthday']),
+        heightCm = (j['height_cm'] as num?)?.toDouble(),
+        weightKg = (j['weight_kg'] as num?)?.toDouble(),
+        bmi = (j['bmi'] as num?)?.toDouble(),
+        bmiCategory = j['bmi_category'],
+        bmr = (j['bmr'] as num?)?.toDouble(),
+        complete = j['profile_complete'];
+  final String username, displayName;
+  final String? gender, bmiCategory;
+  final DateTime? birthday;
+  final double? heightCm, weightKg, bmi, bmr;
+  final bool complete;
+}
+
+class Entry {
+  Entry.fromJson(Map<String, dynamic> j)
+      : kind = j['kind'],
+        id = j['id'],
+        name = j['name'],
+        kcal = _d(j['kcal']),
+        time = _t(j['time']),
+        editable = j['editable'],
+        deletable = j['deletable'];
+  final String kind; // food | burn | run
+  final int id;
+  final String name;
+  final double kcal; // 攝取為正、消耗為負
+  final DateTime time;
+  final bool editable, deletable;
+}
+
+class Summary {
+  Summary.fromJson(Map<String, dynamic> j)
+      : intake = _d(j['intake']),
+        burn = _d(j['burn']),
+        net = _d(j['net']),
+        bmr = _d(j['bmr']),
+        steps = j['steps'],
+        stepsKcal = _d(j['steps_kcal']),
+        equivalentRunKm = _d(j['equivalent_run_km']),
+        profileComplete = j['profile_complete'],
+        entries = (j['entries'] as List).map((e) => Entry.fromJson(e)).toList();
+  final double intake, burn, net, bmr, stepsKcal, equivalentRunKm;
+  final int steps;
+  final bool profileComplete;
+  final List<Entry> entries;
+}
+
+class HistoryDay {
+  HistoryDay.fromJson(Map<String, dynamic> j)
+      : date = DateTime.parse(j['date']),
+        intake = (j['intake'] as num?)?.toDouble(),
+        burn = (j['burn'] as num?)?.toDouble(),
+        net = (j['net'] as num?)?.toDouble(),
+        future = j['future'];
+  final DateTime date;
+  final double? intake, burn, net;
+  final bool future;
+}
+
+class History {
+  History.fromJson(Map<String, dynamic> j)
+      : unit = j['unit'],
+        start = DateTime.parse(j['start']),
+        end = DateTime.parse(j['end']),
+        days = (j['days'] as List).map((e) => HistoryDay.fromJson(e)).toList(),
+        totalNet = _d(j['total_net']),
+        avgNet = _d(j['avg_net']),
+        dayDetail = j['day_detail'] == null ? null : Summary.fromJson(j['day_detail']);
+  final String unit;
+  final DateTime start, end;
+  final List<HistoryDay> days;
+  final double totalNet, avgNet;
+  final Summary? dayDetail;
+}
+
+class Formula {
+  Formula.fromJson(Map<String, dynamic> j)
+      : title = j['title'],
+        formula = j['formula'],
+        note = j['note'];
+  final String title, formula, note;
+}
+
+class RecognizedItem {
+  RecognizedItem.fromJson(Map<String, dynamic> j)
+      : name = j['name'],
+        kcal = _d(j['kcal']),
+        portion = j['portion'] ?? '',
+        isDrink = j['is_drink'] ?? false,
+        store = j['store'],
+        sweetness = j['sweetness'],
+        ice = j['ice'],
+        source = j['source'] ?? 'ai';
+  final String name, portion, source;
+  final double kcal;
+  final bool isDrink;
+  final String? store, sweetness, ice;
+}
+
+class Recognition {
+  Recognition.fromJson(Map<String, dynamic> j)
+      : isFood = j['is_food'],
+        items = (j['items'] as List).map((e) => RecognizedItem.fromJson(e)).toList(),
+        totalKcal = _d(j['total_kcal']),
+        message = j['message'];
+  final bool isFood;
+  final List<RecognizedItem> items;
+  final double totalKcal;
+  final String? message;
+}
+
+class Activity {
+  Activity.fromJson(Map<String, dynamic> j)
+      : id = j['id'],
+        startedAt = _utc(j['started_at']),
+        durationS = _d(j['duration_s']),
+        distanceKm = _d(j['distance_km']),
+        elevationGainM = _d(j['elevation_gain_m']),
+        kcal = _d(j['kcal']),
+        route = (j['route'] as List? ?? [])
+            .map((seg) => (seg as List).map((p) => [_d(p[0]), _d(p[1])]).toList())
+            .toList();
+  final int id;
+  final DateTime startedAt;
+  final double durationS, distanceKm, elevationGainM, kcal;
+  final List<List<List<double>>> route; // 每段 [[lat, lng], ...]
+}
