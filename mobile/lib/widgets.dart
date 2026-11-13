@@ -6,8 +6,16 @@ import 'models.dart';
 import 'theme.dart';
 
 /// 熱量文字：正數綠色加「+」，負數紅色加「−」。全 App 共用同一規則。
-String signedKcal(num v) => v > 0 ? '+${v.round()}' : v < 0 ? '−${v.abs().round()}' : '0';
-Color kcalColor(num v) => v >= 0 ? AppColors.limeInk : AppColors.red;
+String signedKcal(num v) => v.round() > 0
+    ? '+${v.round()}'
+    : v.round() < 0
+        ? '−${v.abs().round()}'
+        : '0';
+Color kcalColor(num v) => v.round() > 0
+    ? AppColors.limeInk
+    : v.round() < 0
+        ? AppColors.red
+        : AppColors.muted;
 
 String hhmm(DateTime t) {
   final h = t.hour, m = t.minute.toString().padLeft(2, '0');

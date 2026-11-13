@@ -15,7 +15,11 @@ class RouteMap extends StatelessWidget {
     this.interactive = true,
     this.showEnds = true,
     this.controller,
+    this.fitPadding = 28,
   });
+
+  /// 自動縮放到整條路線時，四周留白（縮圖要用很小的值，否則比圖還大會縮放失敗）
+  final double fitPadding;
 
   final List<List<LatLng>> segments;
   final LatLng? current;
@@ -35,7 +39,7 @@ class RouteMap extends StatelessWidget {
         initialCenter: center ?? (all.isNotEmpty ? all.last : nthu),
         initialZoom: 16,
         initialCameraFit: canFit
-            ? CameraFit.bounds(bounds: LatLngBounds.fromPoints(all), padding: const EdgeInsets.all(28))
+            ? CameraFit.bounds(bounds: LatLngBounds.fromPoints(all), padding: EdgeInsets.all(fitPadding))
             : null,
         interactionOptions: InteractionOptions(flags: interactive ? InteractiveFlag.all & ~InteractiveFlag.rotate : InteractiveFlag.none),
       ),

@@ -182,11 +182,11 @@ class _RunPageState extends State<RunPage> {
         if (!didPop) showError(context, '跑步記錄中，請先按「完成」');
       },
       child: Scaffold(
-        body: Stack(children: [
+        body: Stack(fit: StackFit.expand, children: [
           Positioned.fill(
             child: RouteMap(segments: _route, current: _here, center: _here, fit: false, showEnds: active, controller: _map),
           ),
-          if (!active) _idleTop() else _livePanel(),
+          Positioned(top: 0, left: 0, right: 0, child: active ? _livePanel() : _idleTop()),
           Positioned(
             left: 0,
             right: 0,

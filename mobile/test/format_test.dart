@@ -9,6 +9,9 @@ void main() {
     expect(signedKcal(0), '0');
     expect(kcalColor(10), AppColors.limeInk);
     expect(kcalColor(-10), AppColors.red);
+    expect(kcalColor(0), AppColors.muted);
+    expect(kcalColor(-0.2), AppColors.muted); // 四捨五入後是 0，不該顯示成紅色
+    expect(signedKcal(-0.2), '0');
   });
 
   test('時間格式', () {
