@@ -103,6 +103,72 @@ def test_gemini_failure_returns_503(client, auth):
     assert r.status_code == 503 and "AI" in r.json()["detail"]
 
 
+@pytest.mark.parametrize(
+    ("code", "words"),
+    [(503, "使用的人太多"), (429, "額度"), (403, "金鑰"), (404, "模型名稱"), (None, "暫時無法使用")],
+)
+def test_friendly_error_messages(code, words):
+    from app.services.gemini import friendly_error
+
+    class Err(Exception):
+        pass
+
+    e = Err()
+    e.code = code
+    assert words in friendly_error(e)
+
+
+class _ApiErr(Exception):
+    def __init__(self, code):
+        super().__init__(code)
+        self.code = code
+
+
+def _scripted(outcomes):
+    """GeminiRecognizer，但不真的連網：依模型名稱回傳預先設定的結果或錯誤。"""
+    from types import SimpleNamespace
+
+    from app.services.gemini import GeminiRecognizer
+
+    class Scripted(GeminiRecognizer):
+        calls: list = []
+
+        def _generate(self, model, image, mime, prompt, schema):
+            self.calls.append(model)
+            out = outcomes[model]
+            if isinstance(out, Exception):
+                raise out
+            return SimpleNamespace(parsed=out, text="")
+
+    Scripted.calls = []
+    return Scripted("fake-key", "main-model", "backup-model")
+
+
+def test_busy_main_model_falls_back():
+    ok = AiResult(is_food=True, items=[item()])
+    rec = _scripted({"main-model": _ApiErr(503), "backup-model": ok})
+    assert rec.recognize_food(JPEG, "image/jpeg", None) == ok
+    assert rec.calls == ["main-model", "backup-model"]
+
+
+def test_bad_key_does_not_try_backup():
+    rec = _scripted({"main-model": _ApiErr(403), "backup-model": AiResult(is_food=False, items=[])})
+    with pytest.raises(GeminiUnavailable, match="金鑰"):
+        rec.recognize_food(JPEG, "image/jpeg", None)
+    assert rec.calls == ["main-model"]
+
+
+def test_both_busy_reports_busy_and_caches_success():
+    rec = _scripted({"main-model": _ApiErr(503), "backup-model": _ApiErr(429)})
+    with pytest.raises(GeminiUnavailable, match="額度"):
+        rec.recognize_food(JPEG, "image/jpeg", None)
+    ok = AiResult(is_food=True, items=[item()])
+    rec2 = _scripted({"main-model": ok, "backup-model": ok})
+    rec2.recognize_food(JPEG, "image/jpeg", None)
+    rec2.recognize_food(JPEG, "image/jpeg", None)
+    assert rec2.calls == ["main-model"]  # 同一張照片第二次走快取
+
+
 def test_hints_prompt_skips_empty():
     p = hints_prompt(UserHints(name="A", store=None, note=""))
     assert "品名：A" in p and "店家" not in p and "備註" not in p

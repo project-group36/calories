@@ -114,37 +114,79 @@ class GeminiUnavailable(RuntimeError):
     pass
 
 
+def friendly_error(exc: Exception) -> str:
+    """把 Gemini 的錯誤轉成使用者看得懂、知道下一步怎麼做的訊息。"""
+    code = getattr(exc, "code", None) or getattr(exc, "status_code", None)
+    if code in (500, 502, 503, 504):
+        return "AI 目前使用的人太多，請等幾秒後按「更新評估」或重新拍攝"
+    if code == 429:
+        return "AI 辨識今天的免費額度用完了，請先手動輸入熱量"
+    if code in (401, 403):
+        return "AI 金鑰無效，請通知管理員檢查 GEMINI_API_KEY"
+    if code == 404:
+        return "AI 模型名稱設定錯誤，請通知管理員檢查 GEMINI_MODEL"
+    return "AI 辨識暫時無法使用，請稍後再試或先手動輸入熱量"
+
+
+BUSY_CODES = {429, 500, 502, 503, 504}
+
+
 class GeminiRecognizer:
-    def __init__(self, api_key: str, model: str, cache_size: int = 64):
+    """依序嘗試主要模型與備用模型：主要模型忙碌（503／429 等）時改用備用模型。
+
+    每個模型最多等 PER_MODEL_TIMEOUT_MS、不自動重試，兩個加起來仍短於 App 端的 60 秒逾時。
+    """
+
+    PER_MODEL_TIMEOUT_MS = 25_000
+
+    def __init__(self, api_key: str, model: str, fallback_model: str | None = None, cache_size: int = 64):
         if not api_key:
             raise GeminiUnavailable("尚未設定 GEMINI_API_KEY")
         from google import genai  # 延遲匯入，測試時不需要
+        from google.genai import types
 
-        self._client = genai.Client(api_key=api_key)
-        self._model = model
+        self._client = genai.Client(
+            api_key=api_key,
+            http_options=types.HttpOptions(
+                timeout=self.PER_MODEL_TIMEOUT_MS, retry_options=types.HttpRetryOptions(attempts=1)
+            ),
+        )
+        self._models = [m for m in (model, fallback_model) if m]
         self._cache: OrderedDict[str, BaseModel] = OrderedDict()
         self._cache_size = cache_size
 
-    def _call(self, image: bytes, mime: str, prompt: str, schema: type[BaseModel]) -> BaseModel:
+    def _generate(self, model: str, image: bytes, mime: str, prompt: str, schema: type[BaseModel]):
         from google.genai import types
 
+        return self._client.models.generate_content(
+            model=model,
+            contents=[types.Part.from_bytes(data=image, mime_type=mime), prompt],
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json",
+                response_schema=schema,
+                temperature=0.2,
+            ),
+        )
+
+    def _call(self, image: bytes, mime: str, prompt: str, schema: type[BaseModel]) -> BaseModel:
         key = hashlib.sha256(image + prompt.encode() + schema.__name__.encode()).hexdigest()
         if key in self._cache:  # 同一張照片、同樣的補充資訊不重複呼叫
             self._cache.move_to_end(key)
             return self._cache[key]
-        try:
-            resp = self._client.models.generate_content(
-                model=self._model,
-                contents=[types.Part.from_bytes(data=image, mime_type=mime), prompt],
-                config=types.GenerateContentConfig(
-                    response_mime_type="application/json",
-                    response_schema=schema,
-                    temperature=0.2,
-                ),
-            )
-        except Exception as exc:  # 網路、額度、金鑰錯誤都轉成同一種錯誤給 API 層
-            log.exception("Gemini call failed")
-            raise GeminiUnavailable(f"AI 辨識暫時無法使用：{exc.__class__.__name__}") from exc
+        resp, last_exc = None, None
+        for model in self._models:
+            try:
+                resp = self._generate(model, image, mime, prompt, schema)
+                break
+            except Exception as exc:  # 網路、額度、金鑰錯誤
+                last_exc = exc
+                code = getattr(exc, "code", None) or getattr(exc, "status_code", None)
+                log.warning("Gemini model %s failed (%s)", model, code or exc.__class__.__name__)
+                timed_out = "timeout" in exc.__class__.__name__.lower()
+                if code not in BUSY_CODES and not timed_out:
+                    break  # 金鑰錯、模型名稱錯：換模型也沒用
+        if resp is None:
+            raise GeminiUnavailable(friendly_error(last_exc)) from last_exc
         parsed = resp.parsed if isinstance(resp.parsed, schema) else schema.model_validate_json(resp.text)
         self._cache[key] = parsed
         if len(self._cache) > self._cache_size:
@@ -165,7 +207,7 @@ _recognizer: Recognizer | None = None
 def get_recognizer() -> Recognizer:
     global _recognizer
     if _recognizer is None:
-        _recognizer = GeminiRecognizer(settings.gemini_api_key, settings.gemini_model)
+        _recognizer = GeminiRecognizer(settings.gemini_api_key, settings.gemini_model, settings.gemini_fallback_model)
     return _recognizer
 
 
