@@ -3,7 +3,8 @@
 下載：政府資料開放平臺搜尋「20公尺網格數值地形模型」，選最新年版。
 支援兩種格式：
   - GeoTIFF（.tif）：需要額外安裝 rasterio（pip install rasterio）
-  - 文字格點（.xyz / .csv / .txt）：每行「X Y Z」或「X,Y,Z」，TWD97 TM2 座標
+  - 文字格點（.grd / .xyz / .csv / .txt）：每行「X Y Z」或「X,Y,Z」，TWD97 TM2 座標
+  - 資料夾：「分幅」下載解壓後的多個 .grd 圖幅，會合併成一張
 
 用法（在 repo 根目錄）：
   backend\\.venv\\Scripts\\python tools\\dem\\build_campus_dem.py 下載的檔案.tif
@@ -63,22 +64,36 @@ def read_geotiff(path: Path, bbox: tuple[float, float, float, float]) -> DemGrid
         return DemGrid(heights, x0=t.c + cell / 2, y0=t.f - cell / 2, cell=cell)
 
 
-def read_xyz(path: Path, bbox: tuple[float, float, float, float]) -> DemGrid:
+XYZ_SUFFIXES = {".grd", ".xyz", ".csv", ".txt"}
+
+
+def xyz_files(source: Path) -> list[Path]:
+    """單一檔案，或資料夾（例如內政部「分幅」下載解壓後的一堆 .grd 圖幅）。"""
+    if source.is_dir():
+        files = sorted(p for p in source.rglob("*") if p.suffix.lower() in XYZ_SUFFIXES and p.name != "manifest.csv")
+        if not files:
+            sys.exit(f"{source} 裡沒有 .grd／.xyz 檔")
+        return files
+    return [source]
+
+
+def read_xyz(source: Path | list[Path], bbox: tuple[float, float, float, float]) -> DemGrid:
     xmin, ymin, xmax, ymax = bbox
     xs, ys, zs = [], [], []
-    with path.open(encoding="utf-8", errors="ignore") as f:
-        for line in f:
-            parts = line.replace(",", " ").split()
-            if len(parts) < 3:
-                continue
-            try:
-                x, y, z = float(parts[0]), float(parts[1]), float(parts[2])
-            except ValueError:
-                continue  # 標題列
-            if xmin <= x <= xmax and ymin <= y <= ymax:
-                xs.append(x)
-                ys.append(y)
-                zs.append(z)
+    for path in source if isinstance(source, list) else xyz_files(source):
+        with path.open(encoding="utf-8", errors="ignore") as f:
+            for line in f:
+                parts = line.replace(",", " ").split()
+                if len(parts) < 3:
+                    continue
+                try:
+                    x, y, z = float(parts[0]), float(parts[1]), float(parts[2])
+                except ValueError:
+                    continue  # 標題列
+                if xmin <= x <= xmax and ymin <= y <= ymax:
+                    xs.append(x)
+                    ys.append(y)
+                    zs.append(z)
     if not xs:
         sys.exit("檔案中沒有落在校園範圍內的點，請確認是 TWD97 TM2 座標的全台檔案")
     ux, uy = np.unique(xs), np.unique(ys)[::-1]  # y 由北到南
@@ -101,7 +116,7 @@ def report(grid: DemGrid) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("source", type=Path, help="下載的 DTM 檔（.tif 或文字格點）")
+    parser.add_argument("source", type=Path, help="下載的 DTM 檔（.tif 或文字格點），或放分幅 .grd 檔的資料夾")
     parser.add_argument("--out", type=Path, default=ROOT / "backend" / "data" / "campus_dem.npz")
     parser.add_argument("--check", action="store_true", help="只顯示結果，不寫檔")
     args = parser.parse_args()

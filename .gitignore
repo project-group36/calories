@@ -7,6 +7,8 @@ backend/.env
 backend/*.db
 backend/data/*.npz
 !backend/data/.gitkeep
+# 裁好的清大＋交大高度檔（約 80 KB），部署時後端要用，所以要進 repo
+!backend/data/campus_dem.npz
 
 # 原始 DTM 檔太大，不進 repo（只放裁好的校園檔或由腳本產生）
 tools/dem/raw/

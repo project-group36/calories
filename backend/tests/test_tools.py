@@ -64,6 +64,23 @@ def test_read_xyz_builds_grid(tmp_path, sep):
     assert grid.lookup([NTHU])[0] is not None
 
 
+def test_read_xyz_merges_tile_folder(tmp_path):
+    """內政部「分幅」下載：多個 .grd 圖幅放在同一個資料夾，要合併成一張網格。"""
+    whole = tmp_path / "whole.xyz"
+    write_xyz(whole, header=False)
+    lines = [ln for ln in whole.read_text(encoding="utf-8").splitlines() if not ln.startswith("0 ")]
+    tiles = tmp_path / "tiles"
+    tiles.mkdir()
+    (tiles / "a_dem.grd").write_text("\n".join(lines[:40]), encoding="utf-8")
+    (tiles / "b_dem.grd").write_text("\n".join(lines[40:]), encoding="utf-8")
+    (tiles / "a_dem.hdr").write_text("青草湖\n95221089\nTWD97[2020]", encoding="utf-8")  # 要被忽略
+    (tiles / "manifest.csv").write_text("a_dem.grd\n", encoding="utf-8")
+    merged = dem_tool.read_xyz(tiles, dem_tool.bbox_twd97())
+    single = dem_tool.read_xyz(whole, dem_tool.bbox_twd97())
+    assert np.array_equal(merged.h, single.h)
+    assert len(dem_tool.xyz_files(tiles)) == 2
+
+
 def test_read_xyz_outside_area_exits(tmp_path):
     f = tmp_path / "far.xyz"
     f.write_text("100 100 5\n120 100 6\n", encoding="utf-8")
