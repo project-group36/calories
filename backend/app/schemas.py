@@ -8,7 +8,27 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 USERNAME_RE = re.compile(r"^[a-z0-9._]{1,30}$")
-PASSWORD_RE = re.compile(r"^(?=.*[A-Za-z])(?=.*\d).{8,}$")
+PASSWORD_RE = re.compile(r"^(?=.*[A-Za-z])(?=.*\d)\S{8,64}$")
+
+
+def normalize_username(v: str) -> str:
+    """帳號規則比照 Instagram：不分大小寫（一律存小寫）、1–30 字元、只能用英文、數字、. 和 _，
+    不能以 . 開頭或結尾，也不能有連續的 .。"""
+    v = v.strip().lower()
+    if not USERNAME_RE.fullmatch(v):
+        raise ValueError("帳號需為 1–30 字元，只能使用英文、數字、. 和 _")
+    if v.startswith(".") or v.endswith("."):
+        raise ValueError("帳號不能以 . 開頭或結尾")
+    if ".." in v:
+        raise ValueError("帳號不能有連續的 .")
+    return v
+
+
+def check_password(v: str) -> str:
+    """密碼 8–64 碼、不含空白，且同時有英文和數字（比 Instagram 的 6 碼再嚴格一點）。"""
+    if not PASSWORD_RE.fullmatch(v):
+        raise ValueError("密碼需為 8–64 碼、不含空白，且同時包含英文和數字")
+    return v
 
 
 # ---------- 帳號 ----------
@@ -17,24 +37,31 @@ class RegisterIn(BaseModel):
     username: str
     password: str
 
-    @field_validator("username")
-    @classmethod
-    def check_username(cls, v: str) -> str:
-        if not USERNAME_RE.fullmatch(v):
-            raise ValueError("帳號需為 1–30 字元，只能使用小寫英文、數字、. 和 _")
-        return v
-
-    @field_validator("password")
-    @classmethod
-    def check_password(cls, v: str) -> str:
-        if not PASSWORD_RE.fullmatch(v):
-            raise ValueError("密碼至少 8 碼，且需同時包含英文和數字")
-        return v
+    _username = field_validator("username")(normalize_username)
+    _password = field_validator("password")(check_password)
 
 
 class LoginIn(BaseModel):
     username: str
     password: str
+
+    @field_validator("username")
+    @classmethod
+    def lower(cls, v: str) -> str:
+        return v.strip().lower()
+
+
+class UsernameIn(BaseModel):
+    username: str
+
+    _username = field_validator("username")(normalize_username)
+
+
+class PasswordIn(BaseModel):
+    current_password: str
+    new_password: str
+
+    _password = field_validator("new_password")(check_password)
 
 
 class TokenOut(BaseModel):
@@ -69,6 +96,7 @@ class ProfileOut(BaseModel):
     bmi_category: str | None
     bmr: float | None
     profile_complete: bool
+    avatar_version: int | None = None  # 頭像更新時間（秒），App 用來判斷要不要重新下載
 
 
 # ---------- 明細 ----------

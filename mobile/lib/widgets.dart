@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'api.dart';
 import 'models.dart';
 import 'theme.dart';
 
@@ -278,4 +279,31 @@ class SectionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(text,
       style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.muted, letterSpacing: .5));
+}
+
+/// 使用者頭像：有上傳就顯示照片，沒有就顯示名字最後一個字。
+class UserAvatar extends StatelessWidget {
+  const UserAvatar({super.key, required this.profile, this.radius = 26});
+  final Profile? profile;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = profile;
+    final initial = p == null || p.displayName.isEmpty ? '' : p.displayName.characters.last;
+    final fallback = CircleAvatar(
+      radius: radius,
+      backgroundColor: AppColors.lime,
+      child: Text(initial, style: TextStyle(fontSize: radius * 0.7, fontWeight: FontWeight.w800, color: AppColors.ink)),
+    );
+    if (p?.avatarVersion == null) return fallback;
+    return FutureBuilder(
+      key: ValueKey(p!.avatarVersion),
+      future: Api.instance.avatar(p.avatarVersion),
+      initialData: Api.instance.cachedAvatar(p.avatarVersion), // 已下載過就不閃一下預設頭像
+      builder: (context, snap) => snap.data == null
+          ? fallback
+          : CircleAvatar(radius: radius, backgroundColor: AppColors.soft, backgroundImage: MemoryImage(snap.data!)),
+    );
+  }
 }

@@ -15,8 +15,10 @@ class Profile {
         bmi = (j['bmi'] as num?)?.toDouble(),
         bmiCategory = j['bmi_category'],
         bmr = (j['bmr'] as num?)?.toDouble(),
-        complete = j['profile_complete'];
+        complete = j['profile_complete'],
+        avatarVersion = j['avatar_version'];
   final String username, displayName;
+  final int? avatarVersion; // null = 沒有頭像
   final String? gender, bmiCategory;
   final DateTime? birthday;
   final double? heightCm, weightKg, bmi, bmr;

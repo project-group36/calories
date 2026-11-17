@@ -4,6 +4,7 @@ import '../api.dart';
 import '../models.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'account_page.dart';
 import 'auth_page.dart';
 import 'formulas_page.dart';
 import 'history_page.dart';
@@ -49,21 +50,29 @@ class _SettingsPageState extends State<SettingsPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('設定')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        AppCard(
-          padding: const EdgeInsets.all(16),
-          child: Row(children: [
-            CircleAvatar(
-              radius: 26,
-              backgroundColor: AppColors.lime,
-              child: Text(me == null || me.displayName.isEmpty ? '' : me.displayName.characters.last,
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.ink)),
+        // 點頭像這一欄 → 帳號設定（換頭像、改帳號密碼）
+        Material(
+          color: AppColors.card,
+          borderRadius: BorderRadius.circular(18),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: () => _go(const AccountPage()),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(children: [
+                UserAvatar(profile: me),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(me?.displayName ?? '', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                    Text(me == null ? '' : '@${me.username}', style: const TextStyle(color: AppColors.muted)),
+                  ]),
+                ),
+                const Text('帳號設定', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                const Icon(Icons.chevron_right, color: AppColors.muted),
+              ]),
             ),
-            const SizedBox(width: 12),
-            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(me?.displayName ?? '', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-              Text(me == null ? '' : '@${me.username}', style: const TextStyle(color: AppColors.muted)),
-            ]),
-          ]),
+          ),
         ),
         const SizedBox(height: 16),
         const SectionLabel('帳號'),

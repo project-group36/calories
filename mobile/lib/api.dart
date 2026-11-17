@@ -40,6 +40,7 @@ class Api {
 
   Future<void> logout() async {
     _token = null;
+    _avatarCache = null;
     await _storage.delete(key: 'token');
   }
 
@@ -95,6 +96,48 @@ class Api {
 
   Future<Profile> me() async => Profile.fromJson(await _send('GET', '/users/me'));
   Future<Profile> updateMe(Map<String, dynamic> fields) async => Profile.fromJson(await _send('PUT', '/users/me', body: fields));
+
+  // ---------- 帳號設定 ----------
+  Future<Profile> changeUsername(String username) async =>
+      Profile.fromJson(await _send('PUT', '/users/me/username', body: {'username': username}));
+
+  Future<void> changePassword(String current, String next) =>
+      _send('PUT', '/users/me/password', body: {'current_password': current, 'new_password': next});
+
+  Future<Profile> uploadAvatar(Uint8List jpeg) async {
+    final req = http.MultipartRequest('PUT', Uri.parse('$apiBase/users/me/avatar'))
+      ..headers.addAll({if (_token != null) 'Authorization': 'Bearer $_token'})
+      ..files.add(http.MultipartFile.fromBytes('image', jpeg, filename: 'avatar.jpg', contentType: MediaType('image', 'jpeg')));
+    try {
+      final res = await http.Response.fromStream(await req.send().timeout(const Duration(seconds: 40)));
+      _avatarCache = null;
+      return Profile.fromJson(_decode(res));
+    } on ApiError {
+      rethrow;
+    } catch (_) {
+      throw ApiError('上傳失敗，請確認網路後再試一次');
+    }
+  }
+
+  Future<Profile> deleteAvatar() async {
+    _avatarCache = null;
+    return Profile.fromJson(await _send('DELETE', '/users/me/avatar'));
+  }
+
+  (int, Uint8List)? _avatarCache; // (版本, 圖片)，避免每次進設定頁都重新下載
+
+  Uint8List? cachedAvatar(int? version) => _avatarCache != null && _avatarCache!.$1 == version ? _avatarCache!.$2 : null;
+
+  /// 下載頭像；version 和快取相同就直接用快取。
+  Future<Uint8List?> avatar(int? version) async {
+    if (version == null) return null;
+    final cached = _avatarCache;
+    if (cached != null && cached.$1 == version) return cached.$2;
+    final res = await http.get(Uri.parse('$apiBase/users/me/avatar'), headers: _headers).timeout(const Duration(seconds: 20));
+    if (res.statusCode != 200) return null;
+    _avatarCache = (version, res.bodyBytes);
+    return res.bodyBytes;
+  }
 
   // ---------- 首頁與明細 ----------
   Future<Summary> today() async => Summary.fromJson(await _send('GET', '/summary/today'));

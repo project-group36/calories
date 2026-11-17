@@ -63,9 +63,9 @@ class _AuthPageState extends State<AuthPage> {
             _field('名字', _name),
             const SizedBox(height: 12),
           ],
-          _field('帳號', _username, hint: register ? '1–30 字元，只能用小寫英文、數字、. 和 _' : null),
+          _field('帳號', _username, hint: register ? '1–30 字元，英文、數字、. 和 _（不分大小寫）' : null),
           const SizedBox(height: 12),
-          _field('密碼', _password, obscure: true, hint: register ? '至少 8 碼，需同時有英文和數字' : null),
+          _field('密碼', _password, obscure: true, hint: register ? '8–64 碼，需同時有英文和數字' : null),
           const SizedBox(height: 28),
           FilledButton(
             onPressed: _busy ? null : _submit,
