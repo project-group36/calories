@@ -29,6 +29,7 @@ class CalorieApp extends StatelessWidget {
         navigatorKey: navigatorKey,
         debugShowCheckedModeBanner: false,
         theme: buildTheme(),
+        scrollBehavior: const AppScrollBehavior(),
         locale: const Locale('zh', 'TW'),
         supportedLocales: const [Locale('zh', 'TW')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
@@ -49,4 +50,15 @@ class StartGate extends StatelessWidget {
           return snap.data!.complete ? const HomePage() : const ProfilePage(firstTime: true);
         },
       );
+}
+
+/// 全 App 的捲動行為：滑到頂／底時直接停住，不使用 Android 12 以後預設的「拉伸」效果（會把頁面拉變形）。
+class AppScrollBehavior extends MaterialScrollBehavior {
+  const AppScrollBehavior();
+
+  @override
+  Widget buildOverscrollIndicator(BuildContext context, Widget child, ScrollableDetails details) => child;
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) => const ClampingScrollPhysics();
 }

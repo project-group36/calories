@@ -59,7 +59,13 @@ class IconTile extends StatelessWidget {
       );
 }
 
-IconData entryIcon(String kind) => switch (kind) { 'food' => Icons.restaurant, 'run' => Icons.directions_run, _ => Icons.local_fire_department };
+IconData entryIcon(String kind) => switch (kind) {
+      'food' => Icons.restaurant,
+      'run' => Icons.directions_run,
+      'steps' => Icons.directions_walk,
+      'bmr' => Icons.favorite_border,
+      _ => Icons.local_fire_department,
+    };
 
 /// 明細的一筆（① ③ ④ 共用）。可刪除的項目左滑刪除。
 class EntryTile extends StatelessWidget {
@@ -84,7 +90,7 @@ class EntryTile extends StatelessWidget {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(entry.name, style: const TextStyle(fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis),
-                Text(hhmm(entry.time), style: const TextStyle(fontSize: 11, color: AppColors.muted)),
+                Text(entry.subtitle ?? hhmm(entry.time), style: const TextStyle(fontSize: 11, color: AppColors.muted)),
               ]),
             ),
             KcalText(entry.kcal),

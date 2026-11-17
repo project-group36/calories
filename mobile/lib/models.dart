@@ -31,13 +31,21 @@ class Entry {
         kcal = _d(j['kcal']),
         time = _t(j['time']),
         editable = j['editable'],
-        deletable = j['deletable'];
-  final String kind; // food | burn | run
+        deletable = j['deletable'],
+        subtitle = null;
+
+  /// 不是使用者記錄的項目（基礎代謝、步數），只在歷史明細顯示，不能改也不能刪。
+  Entry.computed({required this.kind, required this.name, required this.kcal, required this.time, required this.subtitle})
+      : id = 0,
+        editable = false,
+        deletable = false;
+  final String kind; // food | burn | run | bmr | steps
   final int id;
   final String name;
   final double kcal; // 攝取為正、消耗為負
   final DateTime time;
   final bool editable, deletable;
+  final String? subtitle; // 有值時取代時間顯示
 }
 
 class Summary {

@@ -131,6 +131,15 @@ class _RecognizePageState extends State<RecognizePage> {
                 child: AspectRatio(aspectRatio: 4 / 3, child: Image.memory(img, fit: BoxFit.cover)),
               ),
               const SizedBox(height: 14),
+              if (_busy && _items.isNotEmpty)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 10),
+                  child: Row(children: [
+                    SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+                    SizedBox(width: 10),
+                    Text('AI 重新評估中，完成前不能修改', style: TextStyle(color: AppColors.muted)),
+                  ]),
+                ),
               if (_busy && _items.isEmpty)
                 const Padding(
                   padding: EdgeInsets.all(24),
@@ -176,6 +185,7 @@ class _RecognizePageState extends State<RecognizePage> {
             ]),
             TextField(
               controller: i.name,
+              enabled: !_busy,
               style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
               decoration: const InputDecoration(filled: false, border: InputBorder.none, enabledBorder: InputBorder.none,
                   suffixIcon: Icon(Icons.edit, size: 16)),
@@ -188,6 +198,7 @@ class _RecognizePageState extends State<RecognizePage> {
                 Expanded(
                   child: TextField(
                     controller: i.kcal,
+                    enabled: !_busy,
                     textAlign: TextAlign.right,
                     keyboardType: TextInputType.number,
                     style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
@@ -211,7 +222,7 @@ class _RecognizePageState extends State<RecognizePage> {
 
   Widget _field(String label, TextEditingController c, {String? hint}) => Padding(
         padding: const EdgeInsets.only(bottom: 6),
-        child: TextField(controller: c, decoration: InputDecoration(labelText: label, hintText: hint, isDense: true)),
+        child: TextField(controller: c, enabled: !_busy, decoration: InputDecoration(labelText: label, hintText: hint, isDense: true)),
       );
 
   Widget _chips(String label, List<String> options, String? value, ValueChanged<String?> onChanged) => Padding(
@@ -225,7 +236,7 @@ class _RecognizePageState extends State<RecognizePage> {
                   label: Text(o),
                   selected: value == o,
                   visualDensity: VisualDensity.compact,
-                  onSelected: (sel) => onChanged(sel ? o : null),
+                  onSelected: _busy ? null : (sel) => onChanged(sel ? o : null), // AI 評估中不能改
                 ),
             ]),
           ),

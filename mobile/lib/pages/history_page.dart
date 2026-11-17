@@ -114,11 +114,25 @@ class _HistoryPageState extends State<HistoryPage> {
           const SizedBox(height: 16),
           const SectionLabel('當天明細'),
           const SizedBox(height: 8),
-          for (final e in h!.dayDetail!.entries)
+          for (final e in [..._computedEntries(h!), ...h.dayDetail!.entries])
             Padding(padding: const EdgeInsets.only(bottom: 8), child: EntryTile(entry: e)),
         ],
       ]),
     );
+  }
+
+  /// 基礎代謝與走路消耗不是使用者記錄的，但也算在當天消耗裡，所以列在明細最前面。
+  List<Entry> _computedEntries(History h) {
+    final d = h.dayDetail!;
+    final today = DateTime.now();
+    final isToday = h.start.year == today.year && h.start.month == today.month && h.start.day == today.day;
+    final dayStart = DateTime(h.start.year, h.start.month, h.start.day);
+    return [
+      if (d.bmr > 0)
+        Entry.computed(kind: 'bmr', name: '基礎代謝', kcal: -d.bmr, time: dayStart, subtitle: isToday ? '截至目前' : '全天'),
+      if (d.steps > 0 || d.stepsKcal > 0)
+        Entry.computed(kind: 'steps', name: '步數', kcal: -d.stepsKcal, time: dayStart, subtitle: '${d.steps} 步（不含跑步）'),
+    ];
   }
 
   Widget _day(History h) {
