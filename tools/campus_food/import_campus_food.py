@@ -26,7 +26,7 @@ def check(rows: list[dict]) -> list[str]:
     problems = []
     keys = Counter((normalize(r["store"]), normalize(r["item"])) for r in rows)
     problems += [f"重複：{s} / {i}" for (s, i), n in keys.items() if n > 1]
-    problems += [f"熱量可疑（{r['kcal']} kcal）：{r['store']} / {r['item']}" for r in rows if not 0 < r["kcal"] < 3000]
+    problems += [f"熱量可疑（{r['kcal']} kcal）：{r['store']} / {r['item']}" for r in rows if not 0 <= r["kcal"] < 3000]
     return problems
 
 

@@ -130,11 +130,13 @@ def test_check_finds_duplicates_and_suspicious_kcal():
     rows = [
         {"campus": "NTHU", "store": "水木 餐廳", "item": "雞腿便當", "kcal": 850, "aliases": ""},
         {"campus": "NTHU", "store": "水木餐廳", "item": "雞腿便當 ", "kcal": 860, "aliases": ""},
-        {"campus": "NTHU", "store": "水木餐廳", "item": "白飯", "kcal": 0, "aliases": ""},
+        {"campus": "NTHU", "store": "水木餐廳", "item": "白飯", "kcal": 8166, "aliases": ""},
+        {"campus": "NYCU", "store": "第二餐廳 茶壜", "item": "無糖綠茶", "kcal": 0, "aliases": ""},
     ]
     problems = food_tool.check(rows)
     assert any("重複" in p for p in problems)
     assert any("可疑" in p and "白飯" in p for p in problems)
+    assert not any("無糖綠茶" in p for p in problems)  # 無糖茶、黑咖啡本來就是 0 kcal
 
 
 def test_replace_all_and_find(db_session):
