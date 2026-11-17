@@ -77,23 +77,30 @@ class _SettingsPageState extends State<SettingsPage> {
         const SizedBox(height: 16),
         const SectionLabel('帳號'),
         const SizedBox(height: 8),
+        // ListTile 的點擊水波紋畫在最近的 Material 上；AppCard 的底色會蓋住它，所以包一層透明 Material
         AppCard(
           padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Column(children: [
-            _item(Icons.person_outline, '個人資料', () => _go(const ProfilePage())),
-            const Divider(height: 1, color: AppColors.line),
-            _item(Icons.bar_chart, '歷史紀錄', () => _go(const HistoryPage())),
-            const Divider(height: 1, color: AppColors.line),
-            _item(Icons.info_outline, '詳細資訊（計算公式）', () => _go(const FormulasPage())),
-          ]),
+          child: Material(
+            type: MaterialType.transparency,
+            child: Column(children: [
+              _item(Icons.person_outline, '個人資料', () => _go(const ProfilePage())),
+              const Divider(height: 1, color: AppColors.line),
+              _item(Icons.bar_chart, '歷史紀錄', () => _go(const HistoryPage())),
+              const Divider(height: 1, color: AppColors.line),
+              _item(Icons.info_outline, '詳細資訊（計算公式）', () => _go(const FormulasPage())),
+            ]),
+          ),
         ),
         const SizedBox(height: 12),
         AppCard(
           padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: ListTile(
-            leading: const IconTile(Icons.logout, positive: false),
-            title: const Text('登出', style: TextStyle(color: AppColors.red, fontWeight: FontWeight.w600)),
-            onTap: _logout,
+          child: Material(
+            type: MaterialType.transparency,
+            child: ListTile(
+              leading: const IconTile(Icons.logout, positive: false),
+              title: const Text('登出', style: TextStyle(color: AppColors.red, fontWeight: FontWeight.w600)),
+              onTap: _logout,
+            ),
           ),
         ),
       ]),
