@@ -20,6 +20,9 @@ mobile/.flutter-plugins
 mobile/.flutter-plugins-dependencies
 mobile/android/.gradle/
 mobile/android/local.properties
+mobile/android/app/local.properties
+mobile/android/app/.gradle/
+mobile/android/.kotlin/
 mobile/android/app/debug/
 mobile/android/app/release/
 *.iml
