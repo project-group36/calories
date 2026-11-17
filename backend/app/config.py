@@ -24,9 +24,20 @@ def _load_dotenv(path: Path) -> None:
 _load_dotenv(BACKEND_DIR / ".env")
 
 
+def _database_url() -> str:
+    """SQLite 的相對路徑一律以 backend/ 為基準，避免從不同資料夾執行工具時寫到不同的檔案。"""
+    url = os.getenv("DATABASE_URL", "sqlite:///dev.db")
+    prefix = "sqlite:///"
+    if url.startswith(prefix) and url != "sqlite://":
+        path = Path(url[len(prefix):])
+        if not path.is_absolute():
+            return f"{prefix}{(BACKEND_DIR / path).resolve()}"
+    return url
+
+
 @dataclass(frozen=True)
 class Settings:
-    database_url: str = field(default_factory=lambda: os.getenv("DATABASE_URL", f"sqlite:///{BACKEND_DIR / 'dev.db'}"))
+    database_url: str = field(default_factory=_database_url)
     jwt_secret: str = field(default_factory=lambda: os.getenv("JWT_SECRET", "dev-only-secret-change-me-in-production-0000"))
     jwt_expire_days: int = field(default_factory=lambda: int(os.getenv("JWT_EXPIRE_DAYS", "30")))
     gemini_api_key: str = field(default_factory=lambda: os.getenv("GEMINI_API_KEY", ""))
