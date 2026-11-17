@@ -230,15 +230,24 @@ class _RecognizePageState extends State<RecognizePage> {
         child: Row(children: [
           SizedBox(width: 40, child: Text(label, style: const TextStyle(color: AppColors.muted))),
           Expanded(
-            child: Wrap(spacing: 4, children: [
-              for (final o in options)
-                ChoiceChip(
-                  label: Text(o),
-                  selected: value == o,
-                  visualDensity: VisualDensity.compact,
-                  onSelected: _busy ? null : (sel) => onChanged(sel ? o : null), // AI 評估中不能改
-                ),
-            ]),
+            // AI 評估中：整排變灰、完全不接受點擊
+            child: IgnorePointer(
+              ignoring: _busy,
+              child: Wrap(spacing: 4, children: [
+                for (final o in options)
+                  ChoiceChip(
+                    label: Text(o),
+                    selected: value == o,
+                    visualDensity: VisualDensity.compact,
+                    showCheckmark: !_busy,
+                    labelStyle: _busy ? const TextStyle(color: Color(0xFFB4B8AC)) : null,
+                    disabledColor: AppColors.soft,
+                    selectedColor: _busy ? const Color(0xFFDCDFD6) : null,
+                    side: _busy ? const BorderSide(color: Color(0xFFDCDFD6)) : null,
+                    onSelected: _busy ? null : (sel) => onChanged(sel ? o : null),
+                  ),
+              ]),
+            ),
           ),
         ]),
       );
