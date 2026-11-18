@@ -159,6 +159,34 @@ def test_replace_all_and_find(db_session):
     assert campus_food.find(db_session, "") is None
 
 
+def test_find_store_must_be_on_campus(db_session):
+    """有填店家就只在那家校內店找；校外店家不拿校內熱量來套。"""
+    from app.services import campus_food
+
+    campus_food.replace_all(db_session, [
+        {"campus": "NYCU", "store": "第二餐廳 茶壜", "item": "珍珠奶茶", "kcal": 475.4, "aliases": ""},
+        {"campus": "NTHU", "store": "小吃部 麥當勞", "item": "大麥克", "kcal": 602, "aliases": ""},
+        {"campus": "NTHU", "store": "水木餐廳 利諍和食", "item": "鮭魚丼", "kcal": 700, "aliases": ""},
+    ])
+    find = lambda item, store=None: campus_food.find(db_session, item, store)  # noqa: E731
+    # 校外店家 → 交給 AI
+    assert find("珍珠奶茶", "路邊飲料店") is None
+    assert find("珍珠奶茶", "Bubbles N.Y.") is None
+    assert find("大麥克", "某某小吃部") is None  # 只有「小吃部」三個字相同不算
+    # 校內店家但沒有這個品項 → 不拿別家的
+    assert find("珍珠奶茶", "麥當勞") is None
+    # 校內店家的各種寫法
+    assert find("珍珠奶茶", "茶壜").kcal == 475.4
+    assert find("大麥克", "麥當勞").kcal == 602
+    assert find("大麥克", "清大麥當勞").kcal == 602
+    assert find("大麥克", "小吃部").kcal == 602
+    assert find("鮭魚丼", "水木 利諍").kcal == 700
+    assert find("鮭魚丼", "水木餐廳 利諍和食").kcal == 700
+    # 沒填店家：維持原本規則（全資料庫恰好一筆才用）
+    assert find("珍珠奶茶").kcal == 475.4
+    assert find("珍珠奶茶", "   ").kcal == 475.4
+
+
 def test_normalize():
     from app.services.campus_food import normalize
 

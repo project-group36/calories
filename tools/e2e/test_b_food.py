@@ -139,6 +139,7 @@ def test_ai(c: Client, images: Path) -> None:
         kcal[s] = it.get("kcal", 0)
         if s == "無糖":
             check("中文補充資訊照用（品名、甜度、冰塊）", it.get("name") == "珍珠奶茶" and it.get("sweetness") == "無糖" and it.get("ice") == "少冰", str(it)[:200])
+            check("校外店家不套校園資料庫（由 AI 估）", it.get("source") == "ai", f"source={it.get('source')}")
     check("全糖的熱量比無糖高", kcal["全糖"] > kcal["無糖"], f"無糖 {kcal['無糖']:.0f} / 全糖 {kcal['全糖']:.0f}")
 
     for img, name, store, base in [

@@ -63,6 +63,22 @@ def test_drink_sweetness_conversion(db_session):
     assert res.items[0].sweetness == "半糖" and res.items[0].ice == "微冰"
 
 
+def test_off_campus_store_uses_ai_and_sweetness(db_session):
+    """校內有同名飲料，但店家填校外店：不套校內熱量，甜度要影響熱量。"""
+    db_session.add(CampusFood(campus="NYCU", store="第二餐廳 茶壜", item="珍珠奶茶", kcal=475.4, aliases=""))
+    db_session.commit()
+    drink = item(name="珍珠奶茶", kcal=600, is_drink=True, base_kcal_without_sugar=300, sugar_kcal_full=200)
+    kcal = {}
+    for s in ("無糖", "全糖"):
+        it = postprocess(db_session, AiResult(is_food=True, items=[drink]), UserHints(store="路邊飲料店", sweetness=s)).items[0]
+        assert it.source == "ai" and it.store == "路邊飲料店"
+        kcal[s] = it.kcal
+    assert kcal == {"無糖": 300, "全糖": 500}
+    # 同一杯填校內店家 → 仍用校內資料
+    it = postprocess(db_session, AiResult(is_food=True, items=[drink]), UserHints(store="茶壜")).items[0]
+    assert it.source == "campus_db" and it.kcal == 475
+
+
 def test_hints_only_apply_name_when_single_item(db_session):
     two = AiResult(is_food=True, items=[item(name="便當"), item(name="紅茶", is_drink=True, kcal=100)])
     res = postprocess(db_session, two, UserHints(name="改名"))

@@ -31,21 +31,51 @@ def _names(row: CampusFood) -> set[str]:
     return names
 
 
+CAMPUS_PREFIXES = ("國立陽明交通大學", "陽明交通大學", "國立清華大學", "清華大學", "陽明交大", "交大", "清大", "清華", "nthu", "nycu")
+
+
+def _store_query(store: str) -> str:
+    """使用者／AI 給的店家：去掉學校名稱前綴（「清大麥當勞」→「麥當勞」）。"""
+    s = normalize(store)
+    for p in CAMPUS_PREFIXES:
+        if s.startswith(p) and len(s) > len(p):
+            return s[len(p):]
+    return s
+
+
+def _store_matches(query: str, row: CampusFood) -> bool:
+    """店家名稱互相包含；資料庫的「餐廳 攤位」也拿攤位名單獨比，所以「麥當勞」「清大麥當勞」都對得到。
+
+    只寫餐廳名（「小吃部」）要完全相同才算，避免校外的「○○小吃部」被當成校內。
+    """
+    if len(query) < 2:
+        return False
+    venue, _, stall = row.store.partition(" ")
+    v, st = normalize(venue), normalize(stall)
+    if st and query == v:
+        return True
+    queries = {query}
+    for p in {v, v.removesuffix("餐廳")} - {""}:  # 「水木 利諍」→ 比「利諍」
+        if st and query.startswith(p) and len(query) - len(p) >= 2:
+            queries.add(query[len(p):])
+    keys = {normalize(row.store), st} - {""}
+    return any(q in k or k in q for q in queries for k in keys)
+
+
 def find(db: Session, item: str, store: str | None = None) -> CampusFood | None:
     """依品名（含別名）與店家找一筆。
 
-    有店家時：店家名稱互相包含 + 品名相符。
+    有店家時：只在相符的校內店家裡找；店家不在校內（例如路邊飲料店）或該店沒有這個品項就回傳 None，
+    交給 AI 估算（甜度等選項才會生效），不拿別家校內店的熱量來套。
     沒有店家時：只有在全資料庫中恰好一筆品名相符才回傳，避免張冠李戴。
     """
     key = normalize(item)
     if not key:
         return None
     rows = [r for r in db.scalars(select(CampusFood)) if key in _names(r)]
-    if store:
-        s = normalize(store)
-        by_store = [r for r in rows if s and (s in normalize(r.store) or normalize(r.store) in s)]
-        if by_store:
-            return by_store[0]
+    if store and normalize(store):
+        q = _store_query(store)
+        return next((r for r in rows if _store_matches(q, r)), None)
     return rows[0] if len(rows) == 1 else None
 
 
