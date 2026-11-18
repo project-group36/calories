@@ -152,7 +152,7 @@ class _HistoryPageState extends State<HistoryPage> {
             borderRadius: BorderRadius.circular(999),
           ),
           child: Column(children: [
-            const Text('Total', style: TextStyle(color: AppColors.muted)),
+            const Text('淨熱量', style: TextStyle(color: AppColors.muted)),
             Text(signedKcal(d.net!), style: TextStyle(fontSize: 34, fontWeight: FontWeight.w800, color: kcalColor(d.net!))),
             const Text('kcal', style: TextStyle(color: AppColors.muted)),
           ]),

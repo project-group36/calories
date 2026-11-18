@@ -90,7 +90,7 @@ class EntryTile extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(entry.name, style: const TextStyle(fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis),
+                Text(entry.name, style: const TextStyle(fontWeight: FontWeight.w600), maxLines: 2, overflow: TextOverflow.ellipsis),
                 Text(entry.subtitle ?? hhmm(entry.time), style: const TextStyle(fontSize: 11, color: AppColors.muted)),
               ]),
             ),
