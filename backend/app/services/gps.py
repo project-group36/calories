@@ -19,6 +19,7 @@ from .geo import haversine_m
 MAX_ACCURACY_M = 20.0  # 精度比 20 m 差的點不用
 MAX_SPEED_M_S = 7.0  # 兩點換算速度超過 7 m/s（約 25 km/h）視為跳點
 MIN_STEP_M = 3.0  # 移動不到 3 m 視為原地抖動
+REANCHOR_POINTS = 3  # 起點之後連續幾個合理的點都對不上起點，就判定起點錯誤
 GRADE_WINDOW_M = 40.0  # 每累積 40 m 水平距離算一次坡度，避免坡度亂跳
 
 
@@ -35,23 +36,45 @@ class RunStats:
         return self.distance_m / 1000
 
 
+def _step(a: dict, b: dict) -> tuple[float, float]:
+    """回傳 (兩點距離 m, 時間差 s)。"""
+    return haversine_m(a["lat"], a["lng"], b["lat"], b["lng"]), b["t"] - a["t"]
+
+
 def clean_segment(points: list[dict]) -> list[dict]:
-    """過濾單一分段：精度差、跳點、原地抖動。points 需已依時間排序。"""
+    """過濾單一分段：精度差、跳點、原地抖動。points 需已依時間排序。
+
+    起點錯誤的處理：手機剛開始定位時，第一個點常是舊的快取位置，可能離真正位置幾百公尺。
+    若只跟上一個保留點比速度，後面所有正確的點都會被當成跳點丟掉，距離一直是 0。
+    所以把被判成跳點的點另外串起來；若連續 REANCHOR_POINTS 個彼此合理、只有起點對不上，
+    就判定是起點錯了，丟掉起點改用這一串。
+    """
     kept: list[dict] = []
+    pending: list[dict] = []  # 被當成跳點、但彼此之間移動合理的連續點
     for p in points:
         if p.get("acc", 0) > MAX_ACCURACY_M:
             continue
         if not kept:
             kept.append(p)
             continue
-        last = kept[-1]
-        dt = p["t"] - last["t"]
+        d, dt = _step(kept[-1], p)
         if dt <= 0:
             continue
-        d = haversine_m(last["lat"], last["lng"], p["lat"], p["lng"])
-        if d / dt > MAX_SPEED_M_S or d < MIN_STEP_M:
+        if d / dt <= MAX_SPEED_M_S:
+            if d >= MIN_STEP_M:
+                kept.append(p)
+                pending = []
             continue
-        kept.append(p)
+        # 速度過快：跳點，或者其實是起點錯了
+        if pending:
+            pd, pdt = _step(pending[-1], p)
+            if pdt <= 0 or pd < MIN_STEP_M:
+                continue
+            if pd / pdt > MAX_SPEED_M_S:
+                pending = []
+        pending.append(p)
+        if len(kept) == 1 and len(pending) >= REANCHOR_POINTS:
+            kept, pending = pending, []
     return kept
 
 
