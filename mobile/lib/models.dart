@@ -57,12 +57,14 @@ class Summary {
         net = _d(j['net']),
         bmr = _d(j['bmr']),
         steps = j['steps'],
+        walkingSteps = j['walking_steps'] ?? j['steps'],
         stepsKcal = _d(j['steps_kcal']),
         equivalentRunKm = _d(j['equivalent_run_km']),
         profileComplete = j['profile_complete'],
         entries = (j['entries'] as List).map((e) => Entry.fromJson(e)).toList();
   final double intake, burn, net, bmr, stepsKcal, equivalentRunKm;
-  final int steps;
+  final int steps; // 全天步數（含跑步）
+  final int walkingSteps; // 不含跑步期間的步數，步數熱量依此計算
   final bool profileComplete;
   final List<Entry> entries;
 }

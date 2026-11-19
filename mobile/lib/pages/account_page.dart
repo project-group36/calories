@@ -130,11 +130,15 @@ class _AccountPageState extends State<AccountPage> {
               const SizedBox(height: 24),
               AppCard(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Column(children: [
-                  _row(Icons.alternate_email, '帳號', me.username, () => _open(UsernameEditPage(current: me.username))),
-                  const Divider(height: 1, indent: 60, color: AppColors.line),
-                  _row(Icons.lock_outline, '密碼', '••••••••', () => _open(const PasswordEditPage())),
-                ]),
+                // 透明 Material：讓 ListTile 的點擊水波紋不被 AppCard 的底色蓋住
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: Column(children: [
+                    _row(Icons.alternate_email, '帳號', me.username, () => _open(UsernameEditPage(current: me.username))),
+                    const Divider(height: 1, indent: 60, color: AppColors.line),
+                    _row(Icons.lock_outline, '密碼', '••••••••', () => _open(const PasswordEditPage())),
+                  ]),
+                ),
               ),
             ]),
     );

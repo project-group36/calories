@@ -1,6 +1,7 @@
 """首頁收支（①）、歷史（⑩）、公式列表（⑪）。"""
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import date
 from typing import Literal
 
@@ -19,20 +20,53 @@ from ..timeutil import local_today
 router = APIRouter(tags=["收支"])
 
 
+@dataclass(frozen=True)
+class RoundedDay:
+    """畫面上顯示的整數。先把每一列（基礎代謝、步數、每筆紀錄）四捨五入，
+    總數再由這些整數加總，使用者手算明細時才會剛好等於上方的攝取、消耗和 Total。"""
+
+    intake: int
+    bmr: int
+    steps_kcal: int
+    manual_burn: int
+    run_burn: int
+
+    @property
+    def burn(self) -> int:
+        return self.bmr + self.steps_kcal + self.manual_burn + self.run_burn
+
+    @property
+    def net(self) -> int:
+        return self.intake - self.burn
+
+
+def rounded(d: DayTotals) -> RoundedDay:
+    by_kind = lambda kind: sum(round(e.kcal) for e in d.entries if e.kind == kind)  # noqa: E731
+    return RoundedDay(
+        intake=by_kind("food"),
+        bmr=round(d.bmr),
+        steps_kcal=round(d.steps_kcal),
+        manual_burn=-by_kind("burn"),
+        run_burn=-by_kind("run"),
+    )
+
+
 def summary_out(user: User, d: DayTotals) -> SummaryOut:
     weight = user.weight_kg or 0
+    r = rounded(d)
     return SummaryOut(
         date=d.day,
-        intake=round(d.intake),
-        burn=round(d.burn),
-        net=round(d.net),
-        bmr=round(d.bmr),
+        intake=r.intake,
+        burn=r.burn,
+        net=r.net,
+        bmr=r.bmr,
         bmr_daily=round(daily_bmr(user, d.day)),
         steps=d.steps,
-        steps_kcal=round(d.steps_kcal),
-        manual_burn=round(d.manual_burn),
-        run_burn=round(d.run_burn),
-        equivalent_run_km=round(calc.equivalent_run_km(d.net, weight), 1),
+        walking_steps=d.walking_steps,
+        steps_kcal=r.steps_kcal,
+        manual_burn=r.manual_burn,
+        run_burn=r.run_burn,
+        equivalent_run_km=round(calc.equivalent_run_km(r.net, weight), 1),
         profile_complete=profile_complete(user),
         entries=[
             EntryOut(kind=e.kind, id=e.id, name=e.name, kcal=round(e.kcal), time=e.time,
@@ -57,8 +91,8 @@ def history(
     anchor = on or local_today()
     start, end = period_range(unit, anchor)
     days = compute_days(db, user, start, end)
-    past = [d for d in days if not d.future]
-    total = sum(d.net for d in past)
+    shown = {d.day: rounded(d) for d in days if not d.future}
+    total = sum(r.net for r in shown.values())  # 等於畫面上每天淨熱量的加總
     return HistoryOut(
         unit=unit,
         start=start,
@@ -66,15 +100,15 @@ def history(
         days=[
             HistoryDay(
                 date=d.day,
-                intake=None if d.future else round(d.intake),
-                burn=None if d.future else round(d.burn),
-                net=None if d.future else round(d.net),
+                intake=None if d.future else shown[d.day].intake,
+                burn=None if d.future else shown[d.day].burn,
+                net=None if d.future else shown[d.day].net,
                 future=d.future,
             )
             for d in days
         ],
-        total_net=round(total),
-        avg_net=round(total / len(past)) if past else 0,
+        total_net=total,
+        avg_net=round(total / len(shown)) if shown else 0,
         day_detail=summary_out(user, days[0]) if unit == "day" else None,
     )
 

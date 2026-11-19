@@ -45,7 +45,9 @@ class _HistoryPageState extends State<HistoryPage> {
     _anchor = switch (_unit) {
       0 => a.add(Duration(days: dir)),
       1 => a.add(Duration(days: 7 * dir)),
-      _ => DateTime(a.year, a.month + dir, 1),
+      // 保留原本的「幾號」（遇到月底較短的月份就取最後一天），這樣換月再換回來、
+      // 或從月切回日／週時，仍停在原本那一天，而不是跳到 1 號
+      _ => DateTime(a.year, a.month + dir, math.min(a.day, DateTime(a.year, a.month + dir + 1, 0).day)),
     };
     _load();
   }
@@ -130,8 +132,8 @@ class _HistoryPageState extends State<HistoryPage> {
     return [
       if (d.bmr > 0)
         Entry.computed(kind: 'bmr', name: '基礎代謝', kcal: -d.bmr, time: dayStart, subtitle: isToday ? '截至目前' : '全天'),
-      if (d.steps > 0 || d.stepsKcal > 0)
-        Entry.computed(kind: 'steps', name: '步數', kcal: -d.stepsKcal, time: dayStart, subtitle: '${d.steps} 步（不含跑步）'),
+      if (d.walkingSteps > 0 || d.stepsKcal > 0)
+        Entry.computed(kind: 'steps', name: '步數', kcal: -d.stepsKcal, time: dayStart, subtitle: '${d.walkingSteps} 步（不含跑步）'),
     ];
   }
 

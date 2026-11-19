@@ -31,12 +31,64 @@ def check_password(v: str) -> str:
     return v
 
 
+# 以下檢查都在 mode="before" 執行，錯誤訊息才會是中文（App 直接顯示第一則訊息）；
+# 不用 Field(gt=...) 等內建限制，因為 pydantic 內建的訊息是英文。
+def check_display_name(v: object) -> str:
+    if not isinstance(v, str) or not v.strip():
+        raise ValueError("請輸入名字")
+    v = v.strip()
+    if len(v) > 50:
+        raise ValueError("名字最多 50 個字")
+    return v
+
+
+def _number_in_range(label: str, unit: str, lo: float, hi: float):
+    def check(v: object) -> float | None:
+        if v is None:
+            return None
+        if isinstance(v, bool):
+            raise ValueError(f"{label}請輸入數字")
+        try:
+            num = float(v)  # type: ignore[arg-type]
+        except (TypeError, ValueError):
+            raise ValueError(f"{label}請輸入數字") from None
+        if not lo < num < hi:
+            raise ValueError(f"{label}需介於 {lo:g}–{hi:g} {unit}")
+        return num
+
+    return check
+
+
+def check_gender(v: object) -> str | None:
+    if v is not None and v not in ("male", "female"):
+        raise ValueError("性別只能選男或女")
+    return v  # type: ignore[return-value]
+
+
+def check_birthday(v: object) -> date | None:
+    from .timeutil import local_today  # 「今天」以台北時間為準（伺服器可能是 UTC）
+
+    if v is None:
+        return None
+    if isinstance(v, datetime):
+        v = v.date()
+    if not isinstance(v, date):
+        try:
+            v = date.fromisoformat(str(v))
+        except ValueError:
+            raise ValueError("生日格式不正確") from None
+    if not date(1900, 1, 1) <= v <= local_today():
+        raise ValueError("生日不合理")
+    return v
+
+
 # ---------- 帳號 ----------
 class RegisterIn(BaseModel):
-    display_name: str = Field(min_length=1, max_length=50)
+    display_name: str
     username: str
     password: str
 
+    _display_name = field_validator("display_name", mode="before")(check_display_name)
     _username = field_validator("username")(normalize_username)
     _password = field_validator("password")(check_password)
 
@@ -70,18 +122,21 @@ class TokenOut(BaseModel):
 
 
 class ProfileIn(BaseModel):
-    display_name: str | None = Field(default=None, min_length=1, max_length=50)
+    display_name: str | None = None
     gender: Literal["male", "female"] | None = None
     birthday: date | None = None
-    height_cm: float | None = Field(default=None, gt=80, lt=250)
-    weight_kg: float | None = Field(default=None, gt=20, lt=300)
+    height_cm: float | None = None  # 80–250 公分（不含）
+    weight_kg: float | None = None  # 20–300 公斤（不含）
 
-    @field_validator("birthday")
+    @field_validator("display_name", mode="before")
     @classmethod
-    def check_birthday(cls, v: date | None) -> date | None:
-        if v is not None and not (date(1900, 1, 1) <= v <= date.today()):
-            raise ValueError("生日不合理")
-        return v
+    def _display_name(cls, v: object) -> str | None:
+        return None if v is None else check_display_name(v)
+
+    _gender = field_validator("gender", mode="before")(check_gender)
+    _birthday = field_validator("birthday", mode="before")(check_birthday)
+    _height = field_validator("height_cm", mode="before")(_number_in_range("身高", "公分", 80, 250))
+    _weight = field_validator("weight_kg", mode="before")(_number_in_range("體重", "公斤", 20, 300))
 
 
 class ProfileOut(BaseModel):
@@ -158,6 +213,7 @@ class SummaryOut(BaseModel):
     bmr: float
     bmr_daily: float
     steps: int
+    walking_steps: int = 0  # 不含跑步期間的步數（步數熱量依此計算）
     steps_kcal: float
     manual_burn: float
     run_burn: float

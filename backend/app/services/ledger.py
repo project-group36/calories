@@ -37,7 +37,8 @@ class DayTotals:
     day: date
     intake: float = 0.0
     bmr: float = 0.0
-    steps: int = 0
+    steps: int = 0  # 計步器記錄的全天步數（含跑步）
+    walking_steps: int = 0  # 扣掉跑步期間的步數，步數熱量用這個算
     steps_kcal: float = 0.0
     manual_burn: float = 0.0
     run_burn: float = 0.0
@@ -128,9 +129,9 @@ def compute_days(db: Session, user: User, start: date, end: date, now_utc: datet
         if d.future:
             continue
         d.bmr = daily_bmr(user, day) * fraction_of_day_elapsed(day, now)
-        walking_steps = max(d.steps - steps_during[day], 0)  # 跑步期間的步數已算在跑步熱量裡
+        d.walking_steps = max(d.steps - steps_during[day], 0)  # 跑步期間的步數已算在跑步熱量裡
         if profile_complete(user):
-            d.steps_kcal = calc.walking_kcal_from_steps(walking_steps, user.gender, user.height_cm, user.weight_kg)
+            d.steps_kcal = calc.walking_kcal_from_steps(d.walking_steps, user.gender, user.height_cm, user.weight_kg)
         d.entries.sort(key=lambda e: e.time, reverse=True)
 
     return [days[k] for k in sorted(days)]
