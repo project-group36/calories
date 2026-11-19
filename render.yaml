@@ -32,10 +32,7 @@ services:
         generateValue: true    # Render 自動產生隨機字串
       - key: GEMINI_API_KEY
         sync: false            # 建立時 Render 會要你在後台填入，不會進 git
-      - key: GEMINI_MODEL
-        value: gemini-3.8-flash
-      - key: GEMINI_FALLBACK_MODEL
-        value: gemini-3.5-flash-lite
+      # Gemini 模型不在這裡設定，沿用 backend/app/config.py 的預設值，改模型只要改一個地方
 
 databases:
   - name: calories-db
