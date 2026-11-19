@@ -24,6 +24,10 @@ copy .env.example .env          # 填入 GEMINI_API_KEY、JWT_SECRET
 - 若 Windows 開了「智慧型應用程式控制」導致 SQLAlchemy 載入失敗，改用純 Python 版：
   `set DISABLE_SQLALCHEMY_CEXT=1` 後 `pip install --no-binary sqlalchemy --force-reinstall sqlalchemy`
 
+## 部署到雲端
+
+見 [DEPLOY.md](DEPLOY.md)（Render，設定檔是 `render.yaml`）。
+
 ## 坡度資料（內政部 20m DTM）
 
 1. 政府資料開放平臺下載最新年版「全臺灣 20 公尺網格數值地形模型 DTM」，放在 `tools/dem/raw/`（不進 git）。
