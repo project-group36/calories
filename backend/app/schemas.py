@@ -257,6 +257,8 @@ class PointsIn(BaseModel):
 class FinishIn(BaseModel):
     steps_during: int = Field(default=0, ge=0)
     points: list[PointIn] = Field(default_factory=list, max_length=2000)
+    # App 碼表時間（秒，已扣掉暫停）。沒給就用 GPS 點的時間差
+    duration_s: float | None = Field(default=None, ge=0, le=86400)
 
 
 class ActivityOut(BaseModel):

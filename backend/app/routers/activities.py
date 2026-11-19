@@ -82,6 +82,11 @@ def finish(
         raise HTTPException(status.HTTP_409_CONFLICT, "這次運動已經結束")
     stats = _append_and_recompute(a, body.points, user, provider)
     a.status, a.ended_at, a.steps_during = "finished", utcnow(), body.steps_during
+    if body.duration_s is not None:
+        # GPS 只有移動 5 m 才給點，站著不動、剛開始還沒定位、定位中斷時都沒有點，
+        # 用點的時間差會少算（不動 10 秒會變 0 秒）。改用 App 碼表，但不超過實際經過的時間。
+        elapsed = (a.ended_at - a.started_at).total_seconds()
+        a.duration_s = min(body.duration_s, elapsed + 5)
     db.commit()
     return _out(a, stats)
 

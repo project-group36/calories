@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../models.dart';
 import '../theme.dart';
 import 'run_page.dart';
+import 'run_result_page.dart';
 
 /// ⑤ 選擇運動：目前只有跑步。
 class SportPage extends StatelessWidget {
@@ -30,11 +32,17 @@ class SportPage extends StatelessWidget {
               title: const Text('跑步', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
               subtitle: const Text('GPS 記錄路線，含校園坡度修正'),
               trailing: const Icon(Icons.chevron_right),
-              // 不用 pushReplacement：那樣開這頁的人（首頁）會在跑步「開始前」就以為回來了而提早刷新，
-              // 跑完回首頁看不到這次跑步。改成疊上跑步頁，回來時再把這頁一起關掉。
+              // 不直接 pushReplacement 跑步頁：那樣開這頁的人（首頁）會在跑步「開始前」就以為回來了而提早刷新，
+              // 跑完回首頁看不到這次跑步。改成疊上跑步頁，跑完時跑步頁把結果交回來，
+              // 這頁再換成結果頁（此時跑步已存好，首頁刷新就看得到）；沒跑完就返回則一起關掉。
               onTap: () async {
-                await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RunPage()));
-                if (context.mounted) Navigator.of(context).pop();
+                final nav = Navigator.of(context);
+                final run = await nav.push<Activity>(MaterialPageRoute(builder: (_) => const RunPage()));
+                if (run == null) {
+                  nav.pop();
+                } else {
+                  nav.pushReplacement(MaterialPageRoute(builder: (_) => RunResultPage(activity: run)));
+                }
               },
             ),
           ),
