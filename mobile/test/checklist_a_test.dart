@@ -694,7 +694,7 @@ void main() {
         await tester.tap(segment('日'));
         await tester.pumpAndSettle();
         expect(lastHistory().queryParameters['unit'], 'day');
-        expect(find.text('Total'), findsOneWidget);
+        expect(find.text('淨熱量'), findsOneWidget);
         await tester.tap(find.byIcon(Icons.chevron_left));
         await tester.pumpAndSettle();
         expect(lastHistory().queryParameters['on'], ymd(today.subtract(const Duration(days: 1))));
@@ -781,7 +781,7 @@ void main() {
         await tester.tap(find.descendant(of: grid, matching: find.text('$target')));
         await tester.pumpAndSettle();
         expect(lastHistory().queryParameters, {'unit': 'day', 'on': ymd(DateTime(today.year, today.month, target))});
-        expect(find.text('Total'), findsOneWidget);
+        expect(find.text('淨熱量'), findsOneWidget);
       });
     });
 
