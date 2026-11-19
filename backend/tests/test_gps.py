@@ -57,6 +57,33 @@ def test_filters_inaccurate_jump_and_jitter_points():
     assert len(cleaned) == len(pts)
 
 
+def test_stale_first_point_is_dropped():
+    # 第一個點是 650 m 外的舊快取位置，14 秒後才收到真正位置
+    pts = straight_north(seconds=120, t0=1_000_014.0)
+    stale = {"lat": LAT0 - 650 * DEG_PER_M, "lng": LNG0, "acc": 5, "t": 1_000_000.0, "seg": 0}
+    cleaned = clean_segment([stale] + pts)
+    assert stale not in cleaned
+    assert cleaned == pts
+    stats = compute_run([stale] + pts, weight_kg=52, provider=None)
+    assert stats.distance_m == pytest.approx(400, rel=0.005)
+
+
+def test_single_jump_mid_run_does_not_replace_track():
+    pts = straight_north(seconds=60)
+    jump = dict(pts[5], lat=pts[5]["lat"] + 0.01, t=pts[5]["t"] + 1)
+    cleaned = clean_segment(sorted(pts + [jump], key=lambda p: p["t"]))
+    assert cleaned == pts
+
+
+def test_two_jumps_after_first_point_do_not_reanchor():
+    # 起點之後只有 2 個跳點就恢復正常：起點是對的，不能被換掉
+    pts = straight_north(seconds=60)
+    j1 = dict(pts[1], lat=pts[1]["lat"] + 0.01, t=pts[0]["t"] + 1)
+    j2 = dict(j1, lat=j1["lat"] + 5 * DEG_PER_M, t=j1["t"] + 1)
+    cleaned = clean_segment(sorted(pts + [j1, j2], key=lambda p: p["t"]))
+    assert cleaned == pts
+
+
 def test_pause_segments_do_not_connect():
     first = straight_north(seconds=300, seg=0)
     # 暫停 5 分鐘，往北走了 500 m（例如搭車）後才繼續：這段不能算進距離

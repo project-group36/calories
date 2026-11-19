@@ -28,13 +28,18 @@ class _RunPageState extends State<RunPage> {
   int? _activityId;
   int _seg = 0;
   int _startSteps = -1;
+  DateTime? _startedAt;
   final List<Map<String, dynamic>> _buffer = [];
   final List<List<LatLng>> _route = [[]];
   LatLng? _here;
+  Position? _lastPos; // 最後收到的定位；暫停時也會持續更新
   double _km = 0, _kcal = 0;
   final _clock = Stopwatch();
   Timer? _tick, _flush;
   StreamSubscription<Position>? _gps;
+  StreamSubscription<ServiceStatus>? _gpsStatus;
+  bool _gpsLost = false;
+  ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _gpsLostBar;
   final _map = MapController();
   bool _busy = false;
 
@@ -49,6 +54,7 @@ class _RunPageState extends State<RunPage> {
     _tick?.cancel();
     _flush?.cancel();
     _gps?.cancel();
+    _gpsStatus?.cancel();
     super.dispose();
   }
 
@@ -82,22 +88,17 @@ class _RunPageState extends State<RunPage> {
     try {
       final a = await Api.instance.startRun();
       _activityId = a.id;
+      _startedAt = DateTime.now();
       _startSteps = StepService.instance.rawCount;
       _clock.start();
       _tick = Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
       _flush = Timer.periodic(const Duration(seconds: 10), (_) => _upload());
-      _gps = Geolocator.getPositionStream(
-        locationSettings: AndroidSettings(
-          accuracy: LocationAccuracy.best,
-          distanceFilter: 5,
-          intervalDuration: const Duration(seconds: 2),
-          foregroundNotificationConfig: const ForegroundNotificationConfig(
-            notificationTitle: '熱量收支',
-            notificationText: '正在記錄跑步路線',
-            enableWakeLock: true,
-          ),
-        ),
-      ).listen(_onPosition);
+      _listenGps();
+      // 定位被關掉再打開時，自動重新接上 GPS
+      _gpsStatus = Geolocator.getServiceStatusStream().listen((s) {
+        if (s == ServiceStatus.enabled && _gpsLost) _listenGps();
+        if (s == ServiceStatus.disabled) _onGpsLost();
+      }, onError: (_) {});
       setState(() => _state = _RunState.running);
     } catch (e) {
       if (mounted) showError(context, e);
@@ -106,19 +107,79 @@ class _RunPageState extends State<RunPage> {
     }
   }
 
+  void _listenGps() {
+    _gps?.cancel();
+    _gps = Geolocator.getPositionStream(
+      locationSettings: AndroidSettings(
+        accuracy: LocationAccuracy.best,
+        distanceFilter: 5,
+        intervalDuration: const Duration(seconds: 2),
+        foregroundNotificationConfig: const ForegroundNotificationConfig(
+          notificationTitle: '熱量收支',
+          notificationText: '正在記錄跑步路線',
+          enableWakeLock: true,
+        ),
+      ),
+    ).listen(_onPosition, onError: (_) => _onGpsLost());
+    if (_gpsLost && mounted) {
+      setState(() {
+        _gpsLost = false;
+        // 中斷期間沒有點，另起一段，後端不會用直線把斷掉的兩端連起來
+        _seg += 1;
+        _route.add([]);
+      });
+      _closeGpsLostBar(); // 定位恢復：收掉「定位中斷」提示
+    }
+  }
+
+  void _closeGpsLostBar() {
+    final bar = _gpsLostBar;
+    _gpsLostBar = null;
+    try {
+      bar?.close();
+    } catch (_) {} // 提示剛好在這時自己消失也沒關係
+  }
+
+  /// 定位串流出錯（例如手機定位被關閉）時，原本的串流會直接結束。
+  /// 這裡標記成中斷並提示使用者，等定位恢復再由 _gpsStatus 重新接上。
+  void _onGpsLost() {
+    if (_gpsLost || _state == _RunState.idle) return;
+    _gps?.cancel();
+    _gps = null;
+    _lastPos = null; // 定位中斷後這個位置可能已經過時，不能拿來當起點
+    if (!mounted) return;
+    setState(() => _gpsLost = true);
+    final bar = ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('定位中斷，請開啟手機定位，恢復後會自動繼續記錄')),
+    );
+    _gpsLostBar = bar;
+    // 提示自己消失後就不要再 close()，否則 Flutter 會丟 "Bad state: No element"
+    bar.closed.then((_) {
+      if (identical(_gpsLostBar, bar)) _gpsLostBar = null;
+    });
+  }
+
   void _onPosition(Position pos) {
+    // 定位剛開始時常先給一個按「開始」之前的舊快取位置，不算進這次跑步
+    final started = _startedAt;
+    if (started != null && pos.timestamp.isBefore(started.subtract(const Duration(seconds: 2)))) return;
     final p = LatLng(pos.latitude, pos.longitude);
+    _lastPos = pos;
     setState(() => _here = p);
     if (_state != _RunState.running) return;
+    _record(pos, pos.timestamp);
+    _map.move(p, _map.camera.zoom);
+  }
+
+  void _record(Position pos, DateTime at) {
     _buffer.add({
       'lat': pos.latitude,
       'lng': pos.longitude,
       'acc': pos.accuracy,
-      't': pos.timestamp.millisecondsSinceEpoch / 1000,
+      't': at.millisecondsSinceEpoch / 1000,
       'seg': _seg,
     });
-    setState(() => _route.last.add(p));
-    _map.move(p, _map.camera.zoom);
+    setState(() => _route.last.add(LatLng(pos.latitude, pos.longitude)));
   }
 
   Future<void> _upload() async {
@@ -132,9 +193,31 @@ class _RunPageState extends State<RunPage> {
         setState(() {
           _km = a.distanceKm;
           _kcal = a.kcal;
+          _syncRoute(a.route, batch.lastWhere((b) => b['seg'] == _seg, orElse: () => const {}));
         });
       }
     } catch (_) {}
+  }
+
+  /// 地圖上的黑線改用後端清理過的路線（已去掉跳點、錯誤起點），
+  /// 再接上還沒上傳的點，避免一開始的錯誤點在地圖上拉出一條直線。
+  /// [lastSent] 是剛上傳、屬於目前分段的最後一點；伺服器路線若結束在這點，代表是同一段，新點直接接上去。
+  void _syncRoute(List<List<List<double>>> server, Map<String, dynamic> lastSent) {
+    final live = _buffer
+        .where((b) => b['seg'] == _seg)
+        .map((b) => LatLng(b['lat'] as double, b['lng'] as double))
+        .toList();
+    final segs = server.map((s) => s.map((p) => LatLng(p[0], p[1])).toList()).toList();
+    final end = segs.isNotEmpty && segs.last.isNotEmpty ? segs.last.last : null;
+    final sameSeg = end != null && end.latitude == lastSent['lat'] && end.longitude == lastSent['lng'];
+    _route
+      ..clear()
+      ..addAll(segs);
+    if (sameSeg) {
+      _route.last.addAll(live);
+    } else {
+      _route.add(live); // 目前分段還沒有被伺服器採用的點：另起一段，不和別段連線
+    }
   }
 
   void _togglePause() {
@@ -149,6 +232,11 @@ class _RunPageState extends State<RunPage> {
         _route.add([]);
       }
     });
+    // 按繼續時站著不動，GPS 要移動 5 m 才會再給新點，新段起點就會晚 5~8 m。
+    // 所以用「現在的位置」（暫停中也持續更新）當新段第一點，時間記為按下繼續的時刻。
+    // 暫停中帶著手機移動也沒問題：這個位置就是按繼續時人所在的地方。
+    final pos = _lastPos;
+    if (_state == _RunState.running && pos != null && !_gpsLost) _record(pos, DateTime.now());
   }
 
   Future<void> _finish() async {
@@ -157,6 +245,8 @@ class _RunPageState extends State<RunPage> {
     setState(() => _busy = true);
     _clock.stop();
     _gps?.cancel();
+    _gpsStatus?.cancel();
+    _closeGpsLostBar();
     _tick?.cancel();
     _flush?.cancel();
     final raw = StepService.instance.rawCount;
@@ -240,6 +330,10 @@ class _RunPageState extends State<RunPage> {
             if (_state == _RunState.paused) ...[
               const SizedBox(width: 10),
               const Text('已暫停', style: TextStyle(color: AppColors.red, fontWeight: FontWeight.w700)),
+            ],
+            if (_gpsLost) ...[
+              const SizedBox(width: 10),
+              const Text('定位中斷', style: TextStyle(color: AppColors.red, fontWeight: FontWeight.w700)),
             ],
           ]),
           const Text('距離與熱量每 10 秒更新', style: TextStyle(fontSize: 11, color: AppColors.muted)),
