@@ -8,8 +8,10 @@ import '../steps.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'entry_page.dart';
+import 'recognize_page.dart';
 import 'run_result_page.dart';
 import 'settings_page.dart';
+import 'sport_page.dart';
 
 /// ① 首頁：收支圓環、基礎代謝、步數、明細。所有數字都來自 /summary/today。
 class HomePage extends StatefulWidget {
@@ -83,12 +85,38 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final now = DateTime.now();
     const weekdays = ['一', '二', '三', '四', '五', '六', '日'];
     return Scaffold(
-      floatingActionButton: FloatingActionButton(
-        backgroundColor: AppColors.lime,
-        foregroundColor: AppColors.ink,
-        shape: const CircleBorder(),
-        onPressed: () => _open(const EntryPage(initialTab: 0)),
-        child: const Icon(Icons.add, size: 28),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+      floatingActionButton: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          FloatingActionButton(
+            heroTag: 'home-camera',
+            tooltip: '拍照辨識',
+            backgroundColor: AppColors.ink,
+            foregroundColor: Colors.white,
+            shape: const CircleBorder(),
+            onPressed: () => _open(const RecognizePage()),
+            child: const Icon(Icons.photo_camera_outlined),
+          ),
+          FloatingActionButton(
+            heroTag: 'home-add',
+            tooltip: '新增',
+            backgroundColor: AppColors.lime,
+            foregroundColor: AppColors.ink,
+            shape: const CircleBorder(),
+            onPressed: () => _open(const EntryPage(initialTab: 0)),
+            child: const Icon(Icons.add, size: 28),
+          ),
+          FloatingActionButton(
+            heroTag: 'home-sport',
+            tooltip: '去運動',
+            backgroundColor: AppColors.redSoft,
+            foregroundColor: AppColors.red,
+            shape: const CircleBorder(),
+            onPressed: () => _open(const SportPage()),
+            child: const Icon(Icons.directions_run),
+          ),
+        ]),
       ),
       body: SafeArea(
         child: RefreshIndicator(
@@ -169,7 +197,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         if (s.entries.isEmpty)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 24),
-            child: Text('今天還沒有紀錄。按右下角 ＋ 新增飲食或運動。',
+            child: Text('今天還沒有紀錄。按下方 ＋ 新增，或用左下拍照、右下去運動。',
                 textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted)),
           ),
         for (final e in s.entries)
