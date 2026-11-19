@@ -141,7 +141,7 @@ class _EntryPageState extends State<EntryPage> {
         _load();
       });
     }
-    return _roundKey(AppColors.redSoft, const Text('去運動', style: TextStyle(color: AppColors.red, fontWeight: FontWeight.w700)),
+    return _roundKey(AppColors.redSoft, const Icon(Icons.directions_run, color: AppColors.red, semanticLabel: '去運動'),
         () async {
       await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SportPage()));
       _load();
