@@ -45,7 +45,7 @@ class FoodLog(Base):
     name: Mapped[str] = mapped_column(String(100))
     kcal: Mapped[float] = mapped_column(Float)
     store: Mapped[str | None] = mapped_column(String(100))
-    portion: Mapped[str | None] = mapped_column(String(50))
+    portion: Mapped[str | None] = mapped_column(String(100))
     sweetness: Mapped[str | None] = mapped_column(String(10))
     ice: Mapped[str | None] = mapped_column(String(10))
     note: Mapped[str | None] = mapped_column(Text)

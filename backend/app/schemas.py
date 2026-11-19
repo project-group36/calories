@@ -158,10 +158,11 @@ class ProfileOut(BaseModel):
 class FoodIn(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     kcal: float = Field(ge=0, le=10000)
-    store: str | None = None
-    portion: str | None = None
-    sweetness: str | None = None
-    ice: str | None = None
+    # 長度上限和資料表欄位一致：PostgreSQL 會強制檢查，超過時回 422 而不是 500
+    store: str | None = Field(default=None, max_length=100)
+    portion: str | None = Field(default=None, max_length=100)
+    sweetness: str | None = Field(default=None, max_length=10)
+    ice: str | None = Field(default=None, max_length=10)
     note: str | None = None
     source: Literal["manual", "ai", "campus_db", "label"] = "manual"
     eaten_at: datetime | None = None
