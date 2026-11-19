@@ -87,14 +87,17 @@ class RouteMap extends StatelessWidget {
     );
   }
 
-  /// 依配速切成多條小線段。每個線段的速度取前後幾個點的平均，避免 GPS 抖動讓顏色亂跳；
-  /// 顏色以這次跑步自己的快慢分布（第 10～90 百分位）為準，所以每次都看得出相對快慢。
+  /// 依配速切成多條小線段。每段的速度取前後約 [smoothS] 秒的平均，避免 GPS 抖動讓顏色亂跳；
+  /// 顏色看「比這次的平均配速快或慢多少」：慢 [spread] 以上全紅、快 [spread] 以上全綠，
+  /// 所以配速穩定的跑步整條是黃色，不會因為一點點誤差被放大成紅綠相間。
+  static const smoothS = 30.0, spread = 0.25;
+
   List<Polyline>? _paceLines() {
     final ts = times;
     if (ts == null || ts.length != segments.length) return null;
     const dist = Distance();
-    const w = 3;
     final speeds = <List<double>>[];
+    var totalD = 0.0, totalT = 0.0;
     for (var k = 0; k < segments.length; k++) {
       final s = segments[k], t = ts[k];
       if (t.length != s.length) return null;
@@ -102,18 +105,25 @@ class RouteMap extends StatelessWidget {
       for (var i = 1; i < s.length; i++) {
         cum.add(cum.last + dist(s[i - 1], s[i]));
       }
+      if (s.length >= 2) {
+        totalD += cum.last;
+        totalT += t.last - t.first;
+      }
       speeds.add([
         for (var i = 0; i + 1 < s.length; i++)
           () {
-            final a = math.max(0, i - w), b = math.min(s.length - 1, i + 1 + w);
+            var a = i, b = i + 1;
+            while (t[b] - t[a] < smoothS && (a > 0 || b < s.length - 1)) {
+              if (a > 0) a--;
+              if (b < s.length - 1 && t[b] - t[a] < smoothS) b++;
+            }
             final dt = t[b] - t[a];
             return dt > 0 ? (cum[b] - cum[a]) / dt : double.nan;
           }(),
       ]);
     }
-    final valid = speeds.expand((v) => v).where((v) => v.isFinite).toList()..sort();
-    if (valid.length < 2) return null;
-    final lo = valid[(valid.length * 0.1).floor()], hi = valid[((valid.length - 1) * 0.9).round()];
+    if (totalT <= 0 || totalD <= 0) return null;
+    final avg = totalD / totalT;
     const buckets = 12;
     final width = interactive ? 6.0 : 3.5;
     final lines = <Polyline>[];
@@ -122,7 +132,7 @@ class RouteMap extends StatelessWidget {
       var run = <LatLng>[];
       int? cur;
       for (var i = 0; i < v.length; i++) {
-        final x = !v[i].isFinite || hi - lo < 0.05 ? 0.5 : ((v[i] - lo) / (hi - lo)).clamp(0.0, 1.0);
+        final x = v[i].isFinite ? (0.5 + (v[i] / avg - 1) / (2 * spread)).clamp(0.0, 1.0) : 0.5;
         final bucket = (x * (buckets - 1)).round();
         if (bucket != cur && run.length >= 2) {
           lines.add(_line(run, cur!, buckets, width));

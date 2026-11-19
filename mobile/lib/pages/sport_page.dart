@@ -30,7 +30,12 @@ class SportPage extends StatelessWidget {
               title: const Text('跑步', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
               subtitle: const Text('GPS 記錄路線，含校園坡度修正'),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const RunPage())),
+              // 不用 pushReplacement：那樣開這頁的人（首頁）會在跑步「開始前」就以為回來了而提早刷新，
+              // 跑完回首頁看不到這次跑步。改成疊上跑步頁，回來時再把這頁一起關掉。
+              onTap: () async {
+                await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RunPage()));
+                if (context.mounted) Navigator.of(context).pop();
+              },
             ),
           ),
           const SizedBox(height: 12),
