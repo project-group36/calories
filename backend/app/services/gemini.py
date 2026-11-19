@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import time
 from collections import OrderedDict
 from typing import Protocol
 
@@ -132,12 +133,15 @@ BUSY_CODES = {429, 500, 502, 503, 504}
 
 
 class GeminiRecognizer:
-    """依序嘗試主要模型與備用模型：主要模型忙碌（503／429 等）時改用備用模型。
+    """主要模型忙碌（503／429 等）時改用備用模型，兩個都忙就隔 RETRY_PAUSE_S 秒再試主要模型一次。
 
-    每個模型最多等 PER_MODEL_TIMEOUT_MS、不自動重試，兩個加起來仍短於 App 端的 60 秒逾時。
+    嘗試順序與每次最多等多久見 _plan()：20 + 15 + 2 + 15 ≈ 52 秒，仍短於 App 端的 60 秒逾時。
+    金鑰錯、模型名稱錯這類換模型也沒用的錯誤，不再往下試。
     """
 
-    PER_MODEL_TIMEOUT_MS = 25_000
+    FIRST_TIMEOUT_MS = 20_000
+    LATER_TIMEOUT_MS = 15_000
+    RETRY_PAUSE_S = 2.0
 
     def __init__(self, api_key: str, model: str, fallback_model: str | None = None, cache_size: int = 64):
         if not api_key:
@@ -148,14 +152,22 @@ class GeminiRecognizer:
         self._client = genai.Client(
             api_key=api_key,
             http_options=types.HttpOptions(
-                timeout=self.PER_MODEL_TIMEOUT_MS, retry_options=types.HttpRetryOptions(attempts=1)
+                timeout=self.FIRST_TIMEOUT_MS, retry_options=types.HttpRetryOptions(attempts=1)
             ),
         )
-        self._models = [m for m in (model, fallback_model) if m]
+        self._model, self._fallback = model, (fallback_model if fallback_model != model else None)
         self._cache: OrderedDict[str, BaseModel] = OrderedDict()
         self._cache_size = cache_size
 
-    def _generate(self, model: str, image: bytes, mime: str, prompt: str, schema: type[BaseModel]):
+    def _plan(self) -> list[tuple[str, int, float]]:
+        """(模型, 最多等幾毫秒, 開始前先等幾秒)"""
+        plan = [(self._model, self.FIRST_TIMEOUT_MS, 0.0)]
+        if self._fallback:
+            plan.append((self._fallback, self.LATER_TIMEOUT_MS, 0.0))
+        plan.append((self._model, self.LATER_TIMEOUT_MS, self.RETRY_PAUSE_S))
+        return plan
+
+    def _generate(self, model: str, image: bytes, mime: str, prompt: str, schema: type[BaseModel], timeout_ms: int):
         from google.genai import types
 
         return self._client.models.generate_content(
@@ -165,6 +177,7 @@ class GeminiRecognizer:
                 response_mime_type="application/json",
                 response_schema=schema,
                 temperature=0.2,
+                http_options=types.HttpOptions(timeout=timeout_ms, retry_options=types.HttpRetryOptions(attempts=1)),
             ),
         )
 
@@ -174,9 +187,11 @@ class GeminiRecognizer:
             self._cache.move_to_end(key)
             return self._cache[key]
         resp, last_exc = None, None
-        for model in self._models:
+        for model, timeout_ms, pause_s in self._plan():
+            if pause_s:
+                time.sleep(pause_s)
             try:
-                resp = self._generate(model, image, mime, prompt, schema)
+                resp = self._generate(model, image, mime, prompt, schema, timeout_ms)
                 break
             except Exception as exc:  # 網路、額度、金鑰錯誤
                 last_exc = exc

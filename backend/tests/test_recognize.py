@@ -141,17 +141,23 @@ class _ApiErr(Exception):
 
 
 def _scripted(outcomes):
-    """GeminiRecognizer，但不真的連網：依模型名稱回傳預先設定的結果或錯誤。"""
+    """GeminiRecognizer，但不真的連網：依模型名稱回傳預先設定的結果或錯誤。
+
+    值可以是 list：同一個模型第 1、2… 次被呼叫時依序取用（用來測「再試一次」）。
+    """
     from types import SimpleNamespace
 
     from app.services.gemini import GeminiRecognizer
 
     class Scripted(GeminiRecognizer):
+        RETRY_PAUSE_S = 0
         calls: list = []
 
-        def _generate(self, model, image, mime, prompt, schema):
+        def _generate(self, model, image, mime, prompt, schema, timeout_ms):
             self.calls.append(model)
             out = outcomes[model]
+            if isinstance(out, list):
+                out = out[self.calls.count(model) - 1]
             if isinstance(out, Exception):
                 raise out
             return SimpleNamespace(parsed=out, text="")
@@ -167,6 +173,22 @@ def test_busy_main_model_falls_back():
     assert rec.calls == ["main-model", "backup-model"]
 
 
+def test_both_busy_retries_main_once():
+    ok = AiResult(is_food=True, items=[item()])
+    rec = _scripted({"main-model": [_ApiErr(503), ok], "backup-model": _ApiErr(504)})
+    assert rec.recognize_food(JPEG, "image/jpeg", None) == ok
+    assert rec.calls == ["main-model", "backup-model", "main-model"]
+
+
+def test_retry_plan_fits_app_timeout():
+    from app.services.gemini import GeminiRecognizer
+
+    rec = _scripted({})
+    total_s = sum(ms / 1000 + pause for _, ms, pause in GeminiRecognizer._plan(rec))
+    assert [m for m, _, _ in rec._plan()] == ["main-model", "backup-model", "main-model"]
+    assert total_s < 55  # App 端等 60 秒
+
+
 def test_bad_key_does_not_try_backup():
     rec = _scripted({"main-model": _ApiErr(403), "backup-model": AiResult(is_food=False, items=[])})
     with pytest.raises(GeminiUnavailable, match="金鑰"):
@@ -174,10 +196,11 @@ def test_bad_key_does_not_try_backup():
     assert rec.calls == ["main-model"]
 
 
-def test_both_busy_reports_busy_and_caches_success():
-    rec = _scripted({"main-model": _ApiErr(503), "backup-model": _ApiErr(429)})
+def test_all_busy_reports_busy_and_caches_success():
+    rec = _scripted({"main-model": [_ApiErr(503), _ApiErr(429)], "backup-model": _ApiErr(503)})
     with pytest.raises(GeminiUnavailable, match="額度"):
         rec.recognize_food(JPEG, "image/jpeg", None)
+    assert rec.calls == ["main-model", "backup-model", "main-model"]
     ok = AiResult(is_food=True, items=[item()])
     rec2 = _scripted({"main-model": ok, "backup-model": ok})
     rec2.recognize_food(JPEG, "image/jpeg", None)

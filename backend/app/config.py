@@ -42,7 +42,7 @@ class Settings:
     jwt_expire_days: int = field(default_factory=lambda: int(os.getenv("JWT_EXPIRE_DAYS", "30")))
     gemini_api_key: str = field(default_factory=lambda: os.getenv("GEMINI_API_KEY", ""))
     gemini_model: str = field(default_factory=lambda: os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"))
-    gemini_fallback_model: str = field(default_factory=lambda: os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.8-flash"))
+    gemini_fallback_model: str = field(default_factory=lambda: os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.1-flash-lite"))
     dem_path: Path = field(default_factory=lambda: Path(os.getenv("DEM_PATH", str(BACKEND_DIR / "data" / "campus_dem.npz"))))
     elevation_fallback: str = field(default_factory=lambda: os.getenv("ELEVATION_FALLBACK", "open-meteo"))
     password_iterations: int = field(default_factory=lambda: int(os.getenv("PASSWORD_ITERATIONS", "390000")))
