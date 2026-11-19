@@ -29,7 +29,7 @@ class RunStats:
     duration_s: float = 0.0
     elevation_gain_m: float = 0.0
     kcal: float = 0.0
-    route: list[list[list[float]]] = field(default_factory=list)  # 每段一條 [[lat, lng], ...]
+    route: list[list[list[float]]] = field(default_factory=list)  # 每段一條 [[lat, lng, t], ...]（t 給地圖依配速上色）
 
     @property
     def distance_km(self) -> float:
@@ -130,5 +130,5 @@ def compute_run(points: list[dict], weight_kg: float, provider: ElevationProvide
         stats.distance_m += d
         stats.elevation_gain_m += g
         stats.kcal += k
-        stats.route.append([[p["lat"], p["lng"]] for p in seg])
+        stats.route.append([[p["lat"], p["lng"], p["t"]] for p in seg])
     return stats

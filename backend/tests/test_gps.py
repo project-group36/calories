@@ -125,3 +125,10 @@ def test_single_point_or_empty():
 def test_haversine_known_distance():
     # 赤道上經度差 1 度約 111.2 km
     assert haversine_m(0, 0, 0, 1) == pytest.approx(111_195, rel=0.001)
+
+
+def test_route_points_carry_time_for_pace_colouring():
+    pts = straight_north(seconds=120)
+    route = compute_run(pts, 52, provider=None).route
+    lat, lng, t = route[0][0]
+    assert t == pts[0]["t"] and route[0][-1][2] > t

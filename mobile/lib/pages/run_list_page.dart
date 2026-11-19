@@ -59,7 +59,7 @@ class _RunCard extends StatelessWidget {
                   height: 48,
                   child: a.route.isEmpty
                       ? Container(color: AppColors.soft)
-                      : IgnorePointer(child: RouteMap(segments: toLatLng(a.route), interactive: false, showEnds: false, fitPadding: 4)),
+                      : IgnorePointer(child: RouteMap(segments: toLatLng(a.route), times: toTimes(a.route), interactive: false, showEnds: false, fitPadding: 4)),
                 ),
               ),
               const SizedBox(width: 10),

@@ -69,7 +69,7 @@ class _Body extends StatelessWidget {
                     alignment: Alignment.center,
                     child: const Text('這次沒有記錄到有效的 GPS 路線', style: TextStyle(color: AppColors.muted)),
                   )
-                : RouteMap(segments: toLatLng(a.route)),
+                : RouteMap(segments: toLatLng(a.route), times: toTimes(a.route)),
           ),
         ),
       ]),

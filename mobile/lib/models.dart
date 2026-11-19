@@ -142,10 +142,10 @@ class Activity {
         elevationGainM = _d(j['elevation_gain_m']),
         kcal = _d(j['kcal']),
         route = (j['route'] as List? ?? [])
-            .map((seg) => (seg as List).map((p) => [_d(p[0]), _d(p[1])]).toList())
+            .map((seg) => (seg as List).map((p) => [for (final v in p as List) _d(v)]).toList())
             .toList();
   final int id;
   final DateTime startedAt;
   final double durationS, distanceKm, elevationGainM, kcal;
-  final List<List<List<double>>> route; // 每段 [[lat, lng], ...]
+  final List<List<List<double>>> route; // 每段 [[lat, lng, t], ...]，t＝UNIX 秒（舊格式可能沒有）
 }
