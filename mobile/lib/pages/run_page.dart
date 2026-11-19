@@ -11,7 +11,6 @@ import '../steps.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'run_list_page.dart';
-import 'run_result_page.dart';
 
 enum _RunState { idle, running, paused }
 
@@ -252,9 +251,11 @@ class _RunPageState extends State<RunPage> {
     final raw = StepService.instance.rawCount;
     final stepsDuring = (_startSteps >= 0 && raw >= _startSteps) ? raw - _startSteps : 0;
     try {
-      final a = await Api.instance.finishRun(id, List.of(_buffer), stepsDuring);
+      final a = await Api.instance.finishRun(id, List.of(_buffer), stepsDuring, _clock.elapsed.inMilliseconds / 1000);
       if (!mounted) return;
-      Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => RunResultPage(activity: a)));
+      // 把結果交回開這頁的人（選擇運動頁），由它換成結果頁。
+      // 不能在這裡 pushReplacement：那會讓選擇運動頁以為跑步頁已關閉，接著把剛開的結果頁一起關掉。
+      Navigator.of(context).pop(a);
     } catch (e) {
       if (mounted) {
         showError(context, '$e（資料還在手機上，可以再按一次完成）');
