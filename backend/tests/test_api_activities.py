@@ -1,5 +1,8 @@
+from datetime import timedelta
+
 import pytest
 
+from app.models import Activity
 from tests.test_gps import straight_north
 
 
@@ -52,3 +55,26 @@ def test_delete_run(client, auth):
     client.post(f"/activities/{run_id}/finish", headers=auth, json={"points": as_payload(straight_north(seconds=60))})
     assert client.delete(f"/activities/{run_id}", headers=auth).status_code == 204
     assert client.get("/activities", headers=auth).json() == []
+
+
+def test_finish_uses_app_stopwatch_when_standing_still(client, auth, db_session):
+    """站著不動 10 秒：GPS 沒有新點，時間仍要用 App 碼表的 10 秒，而不是 0 秒。"""
+    run_id = client.post("/activities", headers=auth).json()["id"]
+    a = db_session.get(Activity, run_id)
+    a.started_at -= timedelta(seconds=10)  # 模擬 10 秒前按下開始
+    db_session.commit()
+    done = client.post(f"/activities/{run_id}/finish", headers=auth, json={"duration_s": 10}).json()
+    assert done["duration_s"] == 10
+    assert done["distance_km"] == 0
+    assert client.get(f"/activities/{run_id}", headers=auth).json()["duration_s"] == 10
+
+
+def test_finish_stopwatch_cannot_exceed_real_elapsed_time(client, auth):
+    run_id = client.post("/activities", headers=auth).json()["id"]
+    done = client.post(f"/activities/{run_id}/finish", headers=auth, json={"duration_s": 3600}).json()
+    assert done["duration_s"] <= 6  # 剛開始就結束：最多實際經過時間 + 5 秒
+
+
+def test_finish_rejects_negative_duration(client, auth):
+    run_id = client.post("/activities", headers=auth).json()["id"]
+    assert client.post(f"/activities/{run_id}/finish", headers=auth, json={"duration_s": -1}).status_code == 422

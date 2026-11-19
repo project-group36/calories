@@ -183,8 +183,10 @@ class Api {
   Future<Activity> startRun() async => Activity.fromJson(await _send('POST', '/activities'));
   Future<Activity> addPoints(int id, List<Map<String, dynamic>> points) async =>
       Activity.fromJson(await _send('POST', '/activities/$id/points', body: {'points': points}));
-  Future<Activity> finishRun(int id, List<Map<String, dynamic>> points, int stepsDuring) async =>
-      Activity.fromJson(await _send('POST', '/activities/$id/finish', body: {'points': points, 'steps_during': stepsDuring}));
+  /// [durationS] 是碼表時間（已扣暫停），後端用它當運動時間；GPS 點的時間差在站著不動時會少算。
+  Future<Activity> finishRun(int id, List<Map<String, dynamic>> points, int stepsDuring, double durationS) async =>
+      Activity.fromJson(await _send('POST', '/activities/$id/finish',
+          body: {'points': points, 'steps_during': stepsDuring, 'duration_s': durationS}));
   Future<List<Activity>> runs() async => (await _send('GET', '/activities') as List).map((e) => Activity.fromJson(e)).toList();
   Future<Activity> run(int id) async => Activity.fromJson(await _send('GET', '/activities/$id'));
 }
