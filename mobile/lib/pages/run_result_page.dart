@@ -2,15 +2,47 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../models.dart';
+import '../onboarding.dart';
 import '../route_map.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
 /// ⑫ 運動結果。跑完直接帶入 [activity]；從列表或首頁明細進來時用 [activityId] 讀取。
-class RunResultPage extends StatelessWidget {
-  const RunResultPage({super.key, this.activity, this.activityId}) : assert(activity != null || activityId != null);
+class RunResultPage extends StatefulWidget {
+  const RunResultPage({super.key, this.activity, this.activityId, this.tour = false})
+      : assert(activity != null || activityId != null);
   final Activity? activity;
   final int? activityId;
+  /// 新手教學模式：介紹完自動回上一頁。
+  final bool tour;
+
+  @override
+  State<RunResultPage> createState() => _RunResultPageState();
+}
+
+class _RunResultPageState extends State<RunResultPage> {
+  final _kStats = GlobalKey();
+  final _kMap = GlobalKey();
+
+  Activity? get activity => widget.activity;
+  int? get activityId => widget.activityId;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.tour) {
+      startPageTour(this, () => [
+            TourPart([
+              TourStep(
+                target: _kStats,
+                title: '運動結果（範例）',
+                body: '距離、時間、消耗熱量和累計爬升，上坡會多算熱量。跑完也會自動加進首頁明細。',
+              ),
+              TourStep(target: _kMap, title: '路線地圖', body: '路線依配速上色：越慢越偏黃、越快越偏紅，並標出每公里。'),
+            ]),
+          ], backToHome: true); // 跑步介紹完直接回首頁，不一頁一頁退回去
+    }
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -24,21 +56,22 @@ class RunResultPage extends StatelessWidget {
           ),
         ),
         body: activity != null
-            ? _Body(activity!)
+            ? _Body(activity!, statsKey: _kStats, mapKey: _kMap)
             : FutureBuilder(
                 future: Api.instance.run(activityId!),
                 builder: (context, snap) {
                   if (snap.hasError) return Center(child: Text('${snap.error}'));
                   if (!snap.hasData) return const Center(child: CircularProgressIndicator());
-                  return _Body(snap.data!);
+                  return _Body(snap.data!, statsKey: _kStats, mapKey: _kMap);
                 },
               ),
       );
 }
 
 class _Body extends StatelessWidget {
-  const _Body(this.a);
+  const _Body(this.a, {this.statsKey, this.mapKey});
   final Activity a;
+  final Key? statsKey, mapKey;
 
   @override
   Widget build(BuildContext context) {
@@ -50,17 +83,20 @@ class _Body extends StatelessWidget {
         Text('${t.year}/${t.month}/${t.day}（${weekdays[t.weekday - 1]}）${hhmm(t)} 開始',
             style: const TextStyle(color: AppColors.muted)),
         const Divider(color: AppColors.line),
-        Text(a.distanceKm.toStringAsFixed(2),
-            style: const TextStyle(fontSize: 60, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic, height: 1)),
-        const Text('公里', style: TextStyle(color: AppColors.muted)),
-        const SizedBox(height: 12),
-        Row(children: [
-          _stat(duration(a.durationS), '時間'),
-          _stat('${a.kcal.round()}', '卡路里', color: AppColors.red),
-          _stat('${a.elevationGainM.round()} m', '累計爬升'),
+        Column(key: statsKey, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(a.distanceKm.toStringAsFixed(2),
+              style: const TextStyle(fontSize: 60, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic, height: 1)),
+          const Text('公里', style: TextStyle(color: AppColors.muted)),
+          const SizedBox(height: 12),
+          Row(children: [
+            _stat(duration(a.durationS), '時間'),
+            _stat('${a.kcal.round()}', '卡路里', color: AppColors.red),
+            _stat('${a.elevationGainM.round()} m', '累計爬升'),
+          ]),
         ]),
         const SizedBox(height: 14),
         Expanded(
+          key: mapKey,
           child: ClipRRect(
             borderRadius: BorderRadius.circular(18),
             child: a.route.isEmpty

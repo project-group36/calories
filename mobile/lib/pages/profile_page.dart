@@ -2,14 +2,17 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../models.dart';
+import '../onboarding.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'home_page.dart';
 
 /// ⑨ 個人資料：性別、生日、身高、體重。BMI 與基礎代謝由後端計算後顯示。
 class ProfilePage extends StatefulWidget {
-  const ProfilePage({super.key, this.firstTime = false});
+  const ProfilePage({super.key, this.firstTime = false, this.tour = false});
   final bool firstTime;
+  /// 新手教學模式：介紹完自動回上一頁。
+  final bool tour;
   @override
   State<ProfilePage> createState() => _ProfilePageState();
 }
@@ -21,6 +24,9 @@ class _ProfilePageState extends State<ProfilePage> {
   final _height = TextEditingController();
   final _weight = TextEditingController();
   bool _busy = false;
+  final _kForm = GlobalKey();
+  final _kStats = GlobalKey();
+  final _kSave = GlobalKey();
 
   @override
   void initState() {
@@ -28,6 +34,15 @@ class _ProfilePageState extends State<ProfilePage> {
     Api.instance.me().then(_apply).catchError((Object e) {
       if (mounted) showError(context, e);
     });
+    if (widget.tour) {
+      startPageTour(this, () => [
+            TourPart([
+              TourStep(target: _kForm, title: '輸入資料', body: '在這裡填性別、生日、身高和體重。'),
+              TourStep(target: _kStats, title: 'BMI 與基礎代謝', body: '依你的資料自動算出 BMI、體位分類和每天的基礎代謝。'),
+              TourStep(target: _kSave, title: '儲存', body: '改完按「完成」儲存，首頁的基礎代謝也會跟著更新。'),
+            ]),
+          ]);
+    }
   }
 
   void _apply(Profile p) {
@@ -92,6 +107,7 @@ class _ProfilePageState extends State<ProfilePage> {
             child: Text('先填個人資料，才能計算你每天的基礎代謝。', style: TextStyle(color: AppColors.muted)),
           ),
         AppCard(
+          key: _kForm,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
           child: Column(children: [
             _row('性別', DropdownButton<String>(
@@ -113,7 +129,7 @@ class _ProfilePageState extends State<ProfilePage> {
           ]),
         ),
         const SizedBox(height: 12),
-        Row(children: [
+        Row(key: _kStats, children: [
           Expanded(child: _stat('BMI', p?.bmi?.toStringAsFixed(1) ?? '—', p?.bmiCategory ?? '')),
           const SizedBox(width: 8),
           Expanded(child: _stat('基礎代謝', p?.bmr?.round().toString() ?? '—', 'kcal／天')),
@@ -122,7 +138,7 @@ class _ProfilePageState extends State<ProfilePage> {
         const Text('年齡由生日自動換算。基礎代謝用 Mifflin-St Jeor 公式計算，可在「詳細資訊」查看。',
             style: TextStyle(fontSize: 12, color: AppColors.muted)),
         const SizedBox(height: 24),
-        FilledButton(onPressed: _busy ? null : _save, child: const Text('完成')),
+        FilledButton(key: _kSave, onPressed: _busy ? null : _save, child: const Text('完成')),
       ]),
     );
   }

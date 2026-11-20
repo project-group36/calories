@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../models.dart';
+import '../onboarding.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'recognize_page.dart';
@@ -10,9 +11,11 @@ import 'sport_page.dart';
 /// ③ 攝取熱量輸入、④ 消耗熱量輸入。左右滑動切換，共用數字鍵盤。
 /// 從首頁點明細進來時 [editing] 帶入原資料，按 OK 會修改而不是新增。
 class EntryPage extends StatefulWidget {
-  const EntryPage({super.key, required this.initialTab, this.editing});
+  const EntryPage({super.key, required this.initialTab, this.editing, this.tour = false});
   final int initialTab; // 0 攝取、1 消耗
   final Entry? editing;
+  /// 新手教學模式：介紹完就自動回首頁。
+  final bool tour;
   @override
   State<EntryPage> createState() => _EntryPageState();
 }
@@ -25,12 +28,26 @@ class _EntryPageState extends State<EntryPage> {
   Summary? _summary;
   Entry? _editing;
   bool _busy = false;
+  final _kTabs = GlobalKey();
+  final _kList = GlobalKey();
+  final _kInput = GlobalKey();
+  final _kPad = GlobalKey();
 
   @override
   void initState() {
     super.initState();
     _startEdit(widget.editing);
     _load();
+    if (widget.tour) {
+      startPageTour(this, () => [
+            TourPart([
+            TourStep(target: _kTabs, title: '攝取／消耗', body: '切換要記錄吃的東西還是運動消耗，也可以左右滑動畫面切換。'),
+            TourStep(target: _kList, title: '今天的紀錄', body: '列出今天這一類的紀錄。點一下帶進下方修改，向左滑可以刪除。'),
+            TourStep(target: _kInput, title: '輸入名稱和熱量', body: '先打品名，再用鍵盤輸入大卡數，按 OK 存進明細。'),
+            TourStep(target: _kPad, title: '快捷鍵', body: '鍵盤左下角在「攝取」是拍照、在「消耗」是去運動。'),
+            ]),
+          ]);
+    }
   }
 
   void _startEdit(Entry? e) {
@@ -93,6 +110,7 @@ class _EntryPageState extends State<EntryPage> {
       appBar: AppBar(
         titleSpacing: 0,
         title: SizedBox(
+          key: _kTabs,
           width: 190,
           child: Segmented(labels: const ['攝取', '消耗'], index: _tab, onChanged: _editing == null ? _switchTab : (_) {}),
         ),
@@ -100,6 +118,7 @@ class _EntryPageState extends State<EntryPage> {
       body: SafeArea(
         child: Column(children: [
           Expanded(
+            key: _kList,
             child: PageView(
               controller: _pages,
               physics: _editing == null ? null : const NeverScrollableScrollPhysics(),
@@ -112,7 +131,7 @@ class _EntryPageState extends State<EntryPage> {
             child: Column(children: [
               _inputRow(),
               const SizedBox(height: 10),
-              NumberPad(onKey: _onKey, onOk: _busy ? () {} : _ok, leftKey: _leftKey()),
+              NumberPad(key: _kPad, onKey: _onKey, onOk: _busy ? () {} : _ok, leftKey: _leftKey()),
               const SizedBox(height: 10),
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 for (var i = 0; i < 2; i++)
@@ -158,6 +177,7 @@ class _EntryPageState extends State<EntryPage> {
     final sign = _tab == 0 ? '+' : '−';
     final color = _tab == 0 ? AppColors.limeInk : AppColors.red;
     return Container(
+      key: _kInput,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
         color: AppColors.card,

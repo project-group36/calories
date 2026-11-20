@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../models.dart';
+import '../onboarding.dart';
 import '../steps.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -25,6 +26,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Object? _error;
   StreamSubscription<int>? _stepsSub;
   Timer? _stepsDebounce;
+  bool _tourChecked = false;
+  final _kSettings = GlobalKey();
+  final _kRing = GlobalKey();
+  final _kDaily = GlobalKey();
+  final _kList = GlobalKey();
+  final _kCamera = GlobalKey();
+  final _kAdd = GlobalKey();
+  final _kSport = GlobalKey();
 
   @override
   void initState() {
@@ -60,10 +69,45 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           _summary = s;
           _error = null;
         });
+        _maybeStartTour();
       }
     } catch (e) {
       if (mounted) setState(() => _error = e);
     }
+  }
+
+  /// 第一次進首頁、資料載入完成後才開始教學，這樣圓環和明細都已經畫好，可以框出位置。
+  Future<void> _maybeStartTour() async {
+    if (_tourChecked) return;
+    _tourChecked = true;
+    if (!await Onboarding.shouldShow() || !mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _runTour());
+  }
+
+  /// 首頁介紹完，依序帶使用者點進拍照、新增、運動、設定，各頁介紹完自動回到首頁。
+  /// 任何一步按「略過」或返回鍵就結束；不論看完或略過都記錄為已看過。
+  Future<void> _runTour() async {
+    if (!mounted) return;
+    await runTourParts(context, [
+      TourPart([
+        const TourStep(title: '歡迎使用 Calories App', body: '花 30 秒認識一下各個按鈕。'),
+        TourStep(target: _kRing, title: '今日收支', body: '綠色是攝取、紅色是消耗，中間是淨熱量。吃多了會提示約要跑幾公里才消耗完。'),
+        TourStep(target: _kDaily, title: '基礎代謝與步數', body: '身體一整天自然消耗的熱量會隨時間累加，走路的步數也會自動換算成熱量。'),
+        TourStep(target: _kList, title: '明細', body: '今天的每一筆紀錄。點一下可以修改（跑步紀錄會打開運動結果），向左滑可以刪除。'),
+        TourStep(target: _kCamera, tapTarget: true, title: '拍照辨識', body: '拍下餐點，AI 會估算品名和熱量。'),
+      ], open: () => const RecognizePage(tour: true)),
+      TourPart([
+        TourStep(target: _kAdd, tapTarget: true, title: '手動新增', body: '自己輸入吃了什麼，或運動消耗了多少熱量。'),
+      ], open: () => const EntryPage(initialTab: 0, tour: true)),
+      TourPart([
+        TourStep(target: _kSport, tapTarget: true, title: '去運動', body: '開始記錄一次運動。'),
+      ], open: () => const SportPage(tour: true)),
+      TourPart([
+        TourStep(target: _kSettings, tapTarget: true, title: '設定', body: '個人資料、歷史紀錄和帳號都在這裡。'),
+      ], open: () => const SettingsPage(tour: true)),
+    ]);
+    await Onboarding.markDone();
+    _refresh();
   }
 
   Future<void> _open(Widget page) async {
@@ -90,6 +134,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           FloatingActionButton(
+            key: _kCamera,
             heroTag: 'home-camera',
             tooltip: '拍照辨識',
             backgroundColor: AppColors.ink,
@@ -99,6 +144,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             child: const Icon(Icons.photo_camera_outlined),
           ),
           FloatingActionButton(
+            key: _kAdd,
             heroTag: 'home-add',
             tooltip: '新增',
             backgroundColor: AppColors.lime,
@@ -108,6 +154,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             child: const Icon(Icons.add, size: 28),
           ),
           FloatingActionButton(
+            key: _kSport,
             heroTag: 'home-sport',
             tooltip: '去運動',
             backgroundColor: AppColors.redSoft,
@@ -128,6 +175,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     style: const TextStyle(color: AppColors.muted)),
               ),
               IconButton.outlined(
+                key: _kSettings,
                 onPressed: () => _open(const SettingsPage()),
                 icon: const Icon(Icons.settings_outlined),
                 style: IconButton.styleFrom(backgroundColor: AppColors.card, side: const BorderSide(color: AppColors.line)),
@@ -149,6 +197,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   List<Widget> _content(Summary s) => [
         AppCard(
+          key: _kRing,
           color: AppColors.limeSoft,
           child: Column(children: [
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
@@ -174,7 +223,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           ]),
         ),
         const SizedBox(height: 10),
-        Row(children: [
+        Row(key: _kDaily, children: [
           Expanded(child: _mini('累計基礎代謝', signedKcal(-s.bmr), 'kcal · 依時間累加', AppColors.red)),
           const SizedBox(width: 8),
           Expanded(
@@ -192,26 +241,29 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             child: Text('個人資料未填完，基礎代謝和步數熱量暫時是 0。', style: TextStyle(color: AppColors.red, fontSize: 12)),
           ),
         const SizedBox(height: 16),
-        const SectionLabel('明細'),
-        const SizedBox(height: 8),
-        if (s.entries.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 24),
-            child: Text('今天還沒有紀錄。按下方 ＋ 新增，或用左下拍照、右下去運動。',
-                textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted)),
-          ),
-        for (final e in s.entries)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: EntryTile(
-              entry: e,
-              onTap: () => _onTapEntry(e),
-              onDelete: () async {
-                await Api.instance.deleteEntry(e);
-                _refresh();
-              },
+        // 包成一塊，新手教學才能框出「明細」整區
+        Column(key: _kList, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const SectionLabel('明細'),
+          const SizedBox(height: 8),
+          if (s.entries.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 24),
+              child: Text('今天還沒有紀錄。按下方 ＋ 新增，或用左下拍照、右下去運動。',
+                  textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted)),
             ),
-          ),
+          for (final e in s.entries)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: EntryTile(
+                entry: e,
+                onTap: () => _onTapEntry(e),
+                onDelete: () async {
+                  await Api.instance.deleteEntry(e);
+                  _refresh();
+                },
+              ),
+            ),
+        ]),
       ];
 
   Widget _side(String value, String label, Color color, CrossAxisAlignment align) => SizedBox(

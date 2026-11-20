@@ -33,7 +33,9 @@ class RouteMap extends StatelessWidget {
   final MapController? controller;
 
   static const nthu = LatLng(24.7961, 120.9967);
-  static const slow = Color(0xFFE5483B), mid = Color(0xFFF5C518), fast = Color(0xFF7ACC29);
+  /// 配速顏色：連續光譜，越慢越偏黃、越快越偏紅（中間經過橘色）
+  static const slow = Color(0xFFF7D046), fast = Color(0xFFE0362C);
+  static final mid = paceColor(0.5);
   static const start = Color(0xFF34C759), end = Color(0xFFE5483B), here = Color(0xFF3FA9D9);
 
   @override
@@ -124,7 +126,7 @@ class RouteMap extends StatelessWidget {
     }
     if (totalT <= 0 || totalD <= 0) return null;
     final avg = totalD / totalT;
-    const buckets = 12;
+    const buckets = 48; // 分很多階，顏色才會連續漸變
     final width = interactive ? 6.0 : 3.5;
     final lines = <Polyline>[];
     for (var k = 0; k < segments.length; k++) {
@@ -155,9 +157,9 @@ class RouteMap extends StatelessWidget {
         strokeJoin: StrokeJoin.round,
       );
 
-  /// 0＝慢（紅）、0.5＝平均（黃）、1＝快（綠）
+  /// 0＝慢（黃）、0.5＝平均（橘）、1＝快（紅）。用色相（HSV）內插，黃 → 橘 → 紅是一條連續的光譜。
   static Color paceColor(double x) =>
-      x < 0.5 ? Color.lerp(slow, mid, x * 2)! : Color.lerp(mid, fast, (x - 0.5) * 2)!;
+      HSVColor.lerp(HSVColor.fromColor(slow), HSVColor.fromColor(fast), x.clamp(0.0, 1.0))!.toColor();
 
   /// 每滿 1 公里放一個「N 公里」標籤（暫停分段之間不算距離，和後端一致）
   List<Marker> _kmMarkers() {
@@ -232,7 +234,7 @@ class _PaceLegend extends StatelessWidget {
             height: 6,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(3),
-              gradient: const LinearGradient(colors: [RouteMap.slow, RouteMap.mid, RouteMap.fast]),
+              gradient: LinearGradient(colors: [for (var i = 0; i <= 8; i++) RouteMap.paceColor(i / 8)]),
             ),
           ),
           const SizedBox(width: 6),

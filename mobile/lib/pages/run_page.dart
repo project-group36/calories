@@ -6,18 +6,22 @@ import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../api.dart';
+import '../onboarding.dart';
 import '../route_map.dart';
 import '../steps.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'run_list_page.dart';
+import 'run_result_page.dart';
 
 enum _RunState { idle, running, paused }
 
 /// ⑧ 跑步。手機只負責收集 GPS 點並每 10 秒上傳；距離與熱量由後端計算後回傳。
 /// 螢幕關掉時以前景服務（通知列常駐）繼續記錄。
 class RunPage extends StatefulWidget {
-  const RunPage({super.key});
+  const RunPage({super.key, this.tour = false});
+  /// 新手教學模式：不要求定位、不會開始記錄，介紹完自動回上一頁。
+  final bool tour;
   @override
   State<RunPage> createState() => _RunPageState();
 }
@@ -41,10 +45,27 @@ class _RunPageState extends State<RunPage> {
   ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _gpsLostBar;
   final _map = MapController();
   bool _busy = false;
+  final _kRecords = GlobalKey();
+  final _kStart = GlobalKey();
 
   @override
   void initState() {
     super.initState();
+    if (widget.tour) {
+      startPageTour(this, () => [
+            TourPart([
+              TourStep(target: _kRecords, title: '運動紀錄', body: '以前每一次跑步的結果都在這裡。'),
+              TourStep(
+                target: _kStart,
+                tapTarget: true,
+                circle: true,
+                title: '開始跑步',
+                body: '按「開始」記錄路線，跑步中可以暫停、繼續；按「完成」就會看到這次的運動結果。',
+              ),
+            ], open: () => RunResultPage(activity: sampleRun(), tour: true)),
+          ]);
+      return;
+    }
     _locateOnce();
   }
 
@@ -300,6 +321,7 @@ class _RunPageState extends State<RunPage> {
             ])),
             const Spacer(),
             _pill(TextButton(
+              key: _kRecords,
               onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RunListPage())),
               child: const Text('運動紀錄', style: TextStyle(color: AppColors.ink)),
             )),
@@ -345,6 +367,7 @@ class _RunPageState extends State<RunPage> {
         child: GestureDetector(
           onTap: _busy ? null : _start,
           child: Container(
+            key: _kStart,
             width: 116,
             height: 116,
             decoration: BoxDecoration(

@@ -4,13 +4,16 @@ import 'package:image_picker/image_picker.dart';
 
 import '../api.dart';
 import '../models.dart';
+import '../onboarding.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
 /// 帳號設定：點頭像換頭像，下方列出帳號、密碼，點進去可以修改。
 /// 規則比照 Instagram（後端 schemas.py 會再檢查一次，這裡只是即時提示）。
 class AccountPage extends StatefulWidget {
-  const AccountPage({super.key});
+  const AccountPage({super.key, this.tour = false});
+  /// 新手教學模式：介紹完自動回上一頁。
+  final bool tour;
   @override
   State<AccountPage> createState() => _AccountPageState();
 }
@@ -18,11 +21,21 @@ class AccountPage extends StatefulWidget {
 class _AccountPageState extends State<AccountPage> {
   Profile? _me;
   bool _uploading = false;
+  final _kAvatar = GlobalKey();
+  final _kRows = GlobalKey();
 
   @override
   void initState() {
     super.initState();
     _load();
+    if (widget.tour) {
+      startPageTour(this, () => [
+            TourPart([
+              TourStep(target: _kAvatar, circle: true, title: '換頭像', body: '點頭像可以從相簿選擇或拍照，換成自己的頭像。'),
+              TourStep(target: _kRows, title: '帳號與密碼', body: '點進去可以修改帳號名稱和密碼。'),
+            ]),
+          ]);
+    }
   }
 
   Future<void> _load() async {
@@ -98,6 +111,7 @@ class _AccountPageState extends State<AccountPage> {
                   button: true,
                   label: '變更頭像',
                   child: GestureDetector(
+                    key: _kAvatar,
                     onTap: _uploading ? null : _changeAvatar,
                     child: Stack(children: [
                       UserAvatar(profile: me, radius: 56),
@@ -129,6 +143,7 @@ class _AccountPageState extends State<AccountPage> {
               Text('@${me.username}', textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted)),
               const SizedBox(height: 24),
               AppCard(
+                key: _kRows,
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 // 透明 Material：讓 ListTile 的點擊水波紋不被 AppCard 的底色蓋住
                 child: Material(
