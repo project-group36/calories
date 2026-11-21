@@ -26,3 +26,17 @@ flutter build apk --release --dart-define=API_BASE=https://你們的網址
 ```
 
 步數與 GPS 一定要用實體 Android 手機測，模擬器沒有計步器。模擬器的 GPS 可以在 Extended controls → Location 匯入 GPX 路線。
+
+## 步數來源（Health Connect）
+
+今日步數會同時讀兩個地方，取比較大的那個（程式在 `lib/steps.dart`）：
+
+- **Health Connect**：全天步數，App 沒開的時候走的也算。Android 14 以上內建（設定 → 安全性與隱私權 → 隱私權 → 健康資料同步）；Android 13 以下要從 Play 商店安裝「Health Connect」。
+- **手機計步感測器**：即時，但只從當天第一次打開 App 開始算。手機沒有 Health Connect 或使用者不允許時，就只用這個。
+
+實體手機測試步驟：
+
+1. 第一次進首頁會先問「體能活動」權限，接著跳出 Health Connect 的授權畫面，勾選「步數」→ 允許。
+2. 打開 Health Connect 確認裡面有今天的步數資料（要有手機本身、手錶或 Samsung Health 等 App 寫入步數）。
+3. 首頁「今日步數」應接近 Health Connect 顯示的今日步數（Health Connect 可能晚幾分鐘才更新）。
+4. 在授權畫面按「不允許」：之後開 App 不會再跳，首頁仍會用感測器算步數；想改回來，到 Health Connect → App 權限 → 熱量收支 打開「步數」，重開 App 即可。
