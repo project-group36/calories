@@ -101,7 +101,11 @@ class _HistoryPageState extends State<HistoryPage> {
           key: _kChart,
           child: Column(children: [
             Row(children: [
-              IconButton(onPressed: () => _shift(-1), icon: const Icon(Icons.chevron_left)),
+              // 已經翻到建立帳號那天（或還在載入）就不能再往前，避免看到一整片空白
+              IconButton(
+                onPressed: h != null && h.canGoBack ? () => _shift(-1) : null,
+                icon: const Icon(Icons.chevron_left),
+              ),
               Expanded(
                 child: Text(h == null ? '' : _title(h),
                     textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
@@ -134,11 +138,12 @@ class _HistoryPageState extends State<HistoryPage> {
             ]),
           ),
         ],
-        if (h?.dayDetail != null) ...[
+        // 建立帳號以前的日子沒有明細
+        if (h != null && h.dayDetail != null && h.days.first.hasData) ...[
           const SizedBox(height: 16),
           const SectionLabel('當天明細'),
           const SizedBox(height: 8),
-          for (final e in [..._computedEntries(h!), ...h.dayDetail!.entries])
+          for (final e in [..._computedEntries(h), ...h.dayDetail!.entries])
             Padding(padding: const EdgeInsets.only(bottom: 8), child: EntryTile(entry: e)),
         ],
       ]),
@@ -151,9 +156,12 @@ class _HistoryPageState extends State<HistoryPage> {
     final today = DateTime.now();
     final isToday = h.start.year == today.year && h.start.month == today.month && h.start.day == today.day;
     final dayStart = DateTime(h.start.year, h.start.month, h.start.day);
+    // 建立帳號當天的基礎代謝從註冊那一刻才開始算，不是全天
+    final isSignupDay = dayStart == DateTime(h.signupDate.year, h.signupDate.month, h.signupDate.day);
+    final bmrNote = isToday ? '截至目前' : (isSignupDay ? '從註冊起' : '全天');
     return [
       if (d.bmr > 0)
-        Entry.computed(kind: 'bmr', name: '基礎代謝', kcal: -d.bmr, time: dayStart, subtitle: isToday ? '截至目前' : '全天'),
+        Entry.computed(kind: 'bmr', name: '基礎代謝', kcal: -d.bmr, time: dayStart, subtitle: bmrNote),
       if (d.walkingSteps > 0 || d.stepsKcal > 0)
         Entry.computed(kind: 'steps', name: '步數', kcal: -d.stepsKcal, time: dayStart, subtitle: '${d.walkingSteps} 步（不含跑步）'),
     ];
@@ -162,6 +170,7 @@ class _HistoryPageState extends State<HistoryPage> {
   Widget _day(History h) {
     final d = h.days.first;
     if (d.future) return const Padding(padding: EdgeInsets.all(24), child: Text('這一天還沒到'));
+    if (d.beforeSignup) return const Padding(padding: EdgeInsets.all(24), child: Text('這一天還沒建立帳號'));
     return Padding(
       padding: const EdgeInsets.all(8),
       child: Column(children: [
@@ -230,10 +239,11 @@ class _HistoryPageState extends State<HistoryPage> {
   Widget _dayCell(HistoryDay d, DateTime today) {
     final isToday = d.date.year == today.year && d.date.month == today.month && d.date.day == today.day;
     final net = d.net;
-    final bg = d.future || net == null ? Colors.transparent : (net >= 0 ? AppColors.limeSoft : AppColors.redSoft);
-    final fg = d.future || net == null ? const Color(0xFFC3C9B9) : kcalColor(net);
+    // 未來和建立帳號以前的日子：沒有底色、灰字、不能點
+    final bg = !d.hasData || net == null ? Colors.transparent : (net >= 0 ? AppColors.limeSoft : AppColors.redSoft);
+    final fg = !d.hasData || net == null ? const Color(0xFFC3C9B9) : kcalColor(net);
     return GestureDetector(
-      onTap: d.future
+      onTap: !d.hasData
           ? null
           : () {
               _unit = 0;
@@ -297,7 +307,7 @@ class _WeekPainter extends CustomPainter {
       final d = days[i];
       final cx = slot * (i + 0.5);
       final isToday = d.date.year == now.year && d.date.month == now.month && d.date.day == now.day;
-      if (!d.future) {
+      if (d.hasData) { // 未來和建立帳號以前的日子不畫長條
         final up = (d.intake ?? 0) * scale, down = (d.burn ?? 0) * scale;
         final r = Radius.circular(barW / 2.5);
         canvas.drawRRect(RRect.fromLTRBR(cx - barW / 2, mid - up, cx + barW / 2, mid, r),

@@ -349,7 +349,7 @@ def test_a20_history_requires_login_and_hides_others(client, demo):
     assert client.get("/history").status_code == 401
     other = bearer(register(client, username="someone").json()["token"])
     w = hist(client, other, "week", local_today() - timedelta(days=7))
-    assert all(d["intake"] == 0 for d in w["days"])  # 看不到 demo 的資料
+    assert not any(d["intake"] for d in w["days"])  # 看不到 demo 的資料（0 或建帳號前的空白）
 
 
 @pytest.mark.parametrize("params", [{"unit": "year"}, {"unit": "week", "on": "2026-02-30"}])

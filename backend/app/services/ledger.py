@@ -2,6 +2,7 @@
 
 「每日歸零」不刪資料：資料一律保留，「今天」就是查詢台北時間今天範圍內的紀錄。
 基礎代謝不存資料庫，即時計算：今天 = 全天 BMR × 今天已過的比例；過去的日子 = 全天 BMR。
+建立帳號那天以前沒有任何資料（連基礎代謝也不算），見 signup_day。
 """
 from __future__ import annotations
 
@@ -43,6 +44,7 @@ class DayTotals:
     manual_burn: float = 0.0
     run_burn: float = 0.0
     future: bool = False
+    before_signup: bool = False  # 建立帳號以前的日子：沒有資料，畫面上和未來的日子一樣留白
     entries: list[Entry] = field(default_factory=list)
 
     @property
@@ -56,6 +58,11 @@ class DayTotals:
 
 def profile_complete(user: User) -> bool:
     return all([user.gender, user.birthday, user.height_cm, user.weight_kg])
+
+
+def signup_day(user: User) -> date:
+    """建立帳號那天（台北時間）。這天以前的日子不算收支。"""
+    return to_local(user.created_at).date() if user.created_at else date.min
 
 
 def daily_bmr(user: User, day: date) -> float:
@@ -124,11 +131,20 @@ def compute_days(db: Session, user: User, start: date, end: date, now_utc: datet
         if d:
             d.steps = s.steps
 
+    first_day = signup_day(user)
     for day, d in days.items():
+        if day < first_day:
+            # 帳號還不存在的日子：不算基礎代謝、步數，也不列任何紀錄（例如手動補登到建帳號前的資料）
+            days[day] = DayTotals(day=day, before_signup=True)
+            continue
         d.future = day > today
         if d.future:
             continue
-        d.bmr = daily_bmr(user, day) * fraction_of_day_elapsed(day, now)
+        elapsed = fraction_of_day_elapsed(day, now)
+        if day == first_day and user.created_at:
+            # 建立帳號當天：基礎代謝從註冊那一刻才開始累計（晚上才註冊，不會一開始就扣掉大半天）
+            elapsed -= fraction_of_day_elapsed(day, user.created_at)
+        d.bmr = daily_bmr(user, day) * max(elapsed, 0.0)
         d.walking_steps = max(d.steps - steps_during[day], 0)  # 跑步期間的步數已算在跑步熱量裡
         if profile_complete(user):
             d.steps_kcal = calc.walking_kcal_from_steps(d.walking_steps, user.gender, user.height_cm, user.weight_kg)

@@ -14,7 +14,9 @@ from ..models import User
 from ..schemas import EntryOut, HistoryDay, HistoryOut, SummaryOut
 from ..services import calc
 from ..services.formulas import FORMULAS
-from ..services.ledger import DayTotals, compute_day, compute_days, daily_bmr, period_range, profile_complete
+from ..services.ledger import (
+    DayTotals, compute_day, compute_days, daily_bmr, period_range, profile_complete, signup_day,
+)
 from ..timeutil import local_today
 
 router = APIRouter(tags=["收支"])
@@ -91,19 +93,22 @@ def history(
     anchor = on or local_today()
     start, end = period_range(unit, anchor)
     days = compute_days(db, user, start, end)
-    shown = {d.day: rounded(d) for d in days if not d.future}
+    # 只有「建立帳號後、而且已經到了」的日子有數字；累計和平均也只算這些天
+    shown = {d.day: rounded(d) for d in days if not d.future and not d.before_signup}
     total = sum(r.net for r in shown.values())  # 等於畫面上每天淨熱量的加總
     return HistoryOut(
         unit=unit,
         start=start,
         end=end,
+        signup_date=signup_day(user),
         days=[
             HistoryDay(
                 date=d.day,
-                intake=None if d.future else shown[d.day].intake,
-                burn=None if d.future else shown[d.day].burn,
-                net=None if d.future else shown[d.day].net,
+                intake=shown[d.day].intake if d.day in shown else None,
+                burn=shown[d.day].burn if d.day in shown else None,
+                net=shown[d.day].net if d.day in shown else None,
                 future=d.future,
+                before_signup=d.before_signup,
             )
             for d in days
         ],

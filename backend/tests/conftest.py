@@ -6,7 +6,7 @@ os.environ.setdefault("PASSWORD_ITERATIONS", "1000")  # 測試時加快密碼雜
 os.environ.setdefault("ELEVATION_FALLBACK", "none")
 os.environ.setdefault("DEM_PATH", "__no_dem__.npz")
 
-from datetime import date  # noqa: E402
+from datetime import date, datetime  # noqa: E402
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -59,6 +59,8 @@ def user(db_session):
     u = User(
         username="jiachen", display_name="家溱", password_hash=hash_password("abc12345"),
         gender="female", birthday=date(2005, 3, 18), height_cm=160, weight_kg=52,
+        # 歷史只顯示建立帳號後的日子；測試會查 2026 年各種日期，所以當作很早就註冊
+        created_at=datetime(2026, 1, 1),
     )
     db_session.add(u)
     db_session.commit()
