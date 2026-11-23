@@ -73,10 +73,12 @@ def seed(days: int, username: str, password: str, reset: bool) -> None:
             username=username, display_name="Demo 同學", password_hash=hash_password(password),
             gender="female", birthday=date(2005, 3, 18), height_cm=160, weight_kg=52,
         )
+        today = local_today()
+        # 歷史頁只顯示建立帳號那天以後的資料，所以把建立時間設成第一天示範資料的早上
+        user.created_at = at(today - timedelta(days=days), 7, 0)
         db.add(user)
         db.flush()
 
-        today = local_today()
         for back in range(days, 0, -1):
             day = today - timedelta(days=back)
             for meal, (h, m) in [("breakfast", (8, 10)), ("lunch", (12, 15)), ("dinner", (18, 30))]:

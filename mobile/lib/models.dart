@@ -75,10 +75,15 @@ class HistoryDay {
         intake = (j['intake'] as num?)?.toDouble(),
         burn = (j['burn'] as num?)?.toDouble(),
         net = (j['net'] as num?)?.toDouble(),
-        future = j['future'];
+        future = j['future'],
+        beforeSignup = j['before_signup'] ?? false;
   final DateTime date;
   final double? intake, burn, net;
   final bool future;
+  final bool beforeSignup; // 建立帳號以前的日子：沒有資料，畫面上留白
+
+  /// 有數字可以顯示（不是未來、也不是建立帳號以前）。
+  bool get hasData => !future && !beforeSignup;
 }
 
 class History {
@@ -86,13 +91,18 @@ class History {
       : unit = j['unit'],
         start = DateTime.parse(j['start']),
         end = DateTime.parse(j['end']),
+        signupDate = DateTime.parse(j['signup_date'] ?? '1970-01-01'),
         days = (j['days'] as List).map((e) => HistoryDay.fromJson(e)).toList(),
         totalNet = _d(j['total_net']),
         avgNet = _d(j['avg_net']),
         dayDetail = j['day_detail'] == null ? null : Summary.fromJson(j['day_detail']);
   final String unit;
   final DateTime start, end;
+  final DateTime signupDate; // 建立帳號那天；整段期間都在這天以前就不能再往前翻
   final List<HistoryDay> days;
+
+  /// 還能不能往前翻：這段期間的第一天比建立帳號那天晚才可以。
+  bool get canGoBack => start.isAfter(signupDate);
   final double totalNet, avgNet;
   final Summary? dayDetail;
 }

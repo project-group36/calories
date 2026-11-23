@@ -229,6 +229,7 @@ class HistoryDay(BaseModel):
     burn: float | None
     net: float | None
     future: bool
+    before_signup: bool = False  # 建立帳號以前的日子，沒有資料
 
 
 class HistoryOut(BaseModel):
@@ -236,6 +237,7 @@ class HistoryOut(BaseModel):
     start: date
     end: date
     days: list[HistoryDay]
+    signup_date: date  # 建立帳號那天；App 用它決定還能不能往前翻
     total_net: float
     avg_net: float
     day_detail: SummaryOut | None = None

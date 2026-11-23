@@ -37,6 +37,7 @@ class FakeUser {
   FakeUser(this.id, this.username, this.displayName, this.password);
   final int id;
   String username, displayName, password;
+  DateTime signup = DateTime(2020, 1, 1); // 建立帳號那天；預設很早，歷史每天都有資料
   String? gender, birthday;
   double? height, weight;
   Uint8List? avatar;
@@ -132,16 +133,20 @@ class FakeBackend {
   }
 
   /// 每天的數字：日期是偶數日 → 攝取 > 消耗（綠），奇數日 → 消耗 > 攝取（紅）
-  Map<String, dynamic> historyDay(DateTime d, DateTime today) {
+  /// 建立帳號以前的日子沒有數字（before_signup），和未來的日子一樣
+  Map<String, dynamic> historyDay(DateTime d, DateTime today, DateTime signup) {
     final future = d.isAfter(today);
+    final beforeSignup = d.isBefore(signup);
+    final empty = future || beforeSignup;
     final intake = d.day.isEven ? 2400.0 : 1500.0;
     const burn = 2000.0;
     return {
       'date': ymd(d),
-      'intake': future ? null : intake,
-      'burn': future ? null : burn,
-      'net': future ? null : intake - burn,
+      'intake': empty ? null : intake,
+      'burn': empty ? null : burn,
+      'net': empty ? null : intake - burn,
       'future': future,
+      'before_signup': beforeSignup,
     };
   }
 
@@ -158,18 +163,22 @@ class FakeBackend {
         start = DateTime(anchor.year, anchor.month, 1);
         end = DateTime(anchor.year, anchor.month + 1, 0);
     }
-    final days = [for (var d = start; !d.isAfter(end); d = DateTime(d.year, d.month, d.day + 1)) historyDay(d, today)];
-    final detail = unit == 'day' && !anchor.isAfter(today) ? summary(u, anchor, today: anchor == today) : null;
+    final days = [
+      for (var d = start; !d.isAfter(end); d = DateTime(d.year, d.month, d.day + 1)) historyDay(d, today, u.signup)
+    ];
+    final hasDetail = unit == 'day' && !anchor.isAfter(today) && !anchor.isBefore(u.signup);
+    final detail = hasDetail ? summary(u, anchor, today: anchor == today) : null;
     if (detail != null) {
       // 日檢視上方的數字和明細來自同一天（和真的後端一樣）
       days.first..['intake'] = detail['intake']..['burn'] = detail['burn']..['net'] = detail['net'];
     }
-    final past = days.where((d) => d['future'] == false).toList();
+    final past = days.where((d) => d['net'] != null).toList();
     final total = past.fold<double>(0, (s, d) => s + (d['net'] as double));
     return {
       'unit': unit,
       'start': ymd(start),
       'end': ymd(end),
+      'signup_date': ymd(u.signup),
       'days': days,
       'total_net': total,
       'avg_net': past.isEmpty ? 0 : (total / past.length).roundToDouble(),
@@ -785,6 +794,62 @@ void main() {
         await tester.pumpAndSettle();
         expect(lastHistory().queryParameters, {'unit': 'day', 'on': ymd(DateTime(today.year, today.month, target))});
         expect(find.text('淨熱量'), findsOneWidget);
+      });
+    });
+
+    testWidgets('建立帳號以前沒有資料：日／週／月留白、不能點，也不能再往前翻', (tester) async {
+      await runApp(tester, () async {
+        final today = dateOnly(DateTime.now());
+        final signup = today.subtract(const Duration(days: 2)); // 前天才註冊
+        backend.addUser('demo', 'demo1234', complete: true).signup = signup;
+        await Api.instance.login('demo', 'demo1234');
+        await launch(tester);
+        await push(tester, const HistoryPage());
+        IconButton back() => tester.widget<IconButton>(find.widgetWithIcon(IconButton, Icons.chevron_left));
+
+        // 日：往前翻兩天到註冊那天就停住；那天的基礎代謝寫「從註冊起」而不是「全天」
+        await tester.tap(segment('日'));
+        await tester.pumpAndSettle();
+        for (var i = 0; i < 2; i++) {
+          await tester.tap(find.byIcon(Icons.chevron_left));
+          await tester.pumpAndSettle();
+        }
+        expect(lastHistory().queryParameters['on'], ymd(signup));
+        expect(find.text('從註冊起'), findsOneWidget);
+        expect(back().onPressed, isNull, reason: '註冊那天不能再往前');
+        final calls = backend.calls('/history').length;
+        await tester.tap(find.byIcon(Icons.chevron_left));
+        await tester.pumpAndSettle();
+        expect(backend.calls('/history').length, calls);
+
+        // 週：註冊前的日子不畫長條；整週都在註冊後才可以往前翻
+        await tester.tap(segment('週'));
+        await tester.pumpAndSettle();
+        final week = backend.history(backend.users.first, 'week', signup);
+        final withData = (week['days'] as List).where((d) => d['net'] != null).length;
+        final cp = tester
+            .widgetList<CustomPaint>(find.byType(CustomPaint))
+            .firstWhere((w) => w.painter.runtimeType.toString() == '_WeekPainter');
+        final canvas = RecordingCanvas();
+        cp.painter!.paint(canvas, const Size(360, 200));
+        expect(canvas.rrects.length, withData * 2);
+        expect(back().onPressed == null, !DateTime.parse(week['start'] as String).isAfter(signup));
+
+        // 月：註冊前的日子沒有底色、點了沒反應
+        await tester.tap(segment('月'));
+        await tester.pumpAndSettle();
+        final grid = find.byType(GridView);
+        for (var day = 1; day < signup.day; day++) {
+          final f = find.descendant(of: grid, matching: find.text('$day'));
+          final deco = tester.widget<Container>(find.ancestor(of: f, matching: find.byType(Container)).first).decoration!
+              as BoxDecoration;
+          expect(deco.color, Colors.transparent, reason: '$day 日在註冊前');
+          final before = backend.calls('/history').length;
+          await tester.tap(f);
+          await tester.pumpAndSettle();
+          expect(backend.calls('/history').length, before, reason: '$day 日在註冊前，不能點');
+        }
+        expect(back().onPressed, isNull, reason: '註冊那個月不能再往前翻');
       });
     });
 
