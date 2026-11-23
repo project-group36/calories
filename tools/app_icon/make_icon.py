@@ -1,4 +1,4 @@
-"""產生 Android 桌面圖示：灰綠底（#ADC394）、米白色手繪風 "cal"（Arial Rounded MT Bold，邊緣微微不規則、帶一點顆粒）。
+"""產生 Android 桌面圖示：灰綠底（#ADC394）、白色手繪風 "cal"（Arial Rounded MT Bold，邊緣微微不規則、帶一點顆粒）。
 
 輸出到 mobile/android/app/src/main/res：
 - mipmap-*/ic_launcher_foreground.png：Android 8 以上的 adaptive icon 前景（108dp、透明底），
@@ -17,7 +17,7 @@ from pathlib import Path
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 TEXT = "cal"
-INK = (0xFF, 0xFB, 0xDE)  # 米白
+INK = (0xFF, 0xFE, 0xF4)  # 接近白、帶一點暖色
 BG = (0xAD, 0xC3, 0x94)  # 灰綠
 FG_RATIO = 0.46  # 前景圖中字寬佔整張的比例；桌面裁成圓形後看得到中間約 72dp，約佔 0.69（仍在 66dp 安全區內）
 STROKE = 0.02  # 字的外框加粗，佔字型大小的比例（0 = 字型原本粗細）
