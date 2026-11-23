@@ -40,3 +40,6 @@ flutter build apk --release --dart-define=API_BASE=https://你們的網址
 2. 打開 Health Connect 確認裡面有今天的步數資料（要有手機本身、手錶或 Samsung Health 等 App 寫入步數）。
 3. 首頁「今日步數」應接近 Health Connect 顯示的今日步數（Health Connect 可能晚幾分鐘才更新）。
 4. 在授權畫面按「不允許」：之後開 App 不會再跳，首頁仍會用感測器算步數；想改回來，到 Health Connect → App 權限 → 熱量收支 打開「步數」，重開 App 即可。
+5. 用沒裝 Health Connect 的 Android 9～13 手機：進首頁（第一次會在新手教學結束後）跳出「安裝 Health Connect？」。
+   - 按「去安裝」→ 打開 Play 商店；裝好回到 App 會跳 Health Connect 授權畫面，允許後步數改讀 Health Connect。
+   - 按「先不要」→ 之後開 App 不再自動提醒，步數用手機計步器；點首頁「今日步數」卡片可以再打開提醒。

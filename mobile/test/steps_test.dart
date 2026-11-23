@@ -17,11 +17,15 @@ class FakeHealthConnect {
   bool throwOnRead = false;
   int requestCount = 0;
   int readCount = 0;
+  int installCount = 0; // 打開 Play 商店幾次
 
   Future<Object?> handle(MethodCall call) async {
     switch (call.method) {
       case 'getHealthConnectSdkStatus':
         return sdkStatus;
+      case 'installHealthConnect':
+        installCount++;
+        return null;
       case 'hasPermissions':
         return granted;
       case 'requestAuthorization':
@@ -174,6 +178,65 @@ void main() {
     expect(hc.readCount, 0);
     expect(service.usingHealthConnect, isFalse);
     expect(service.todaySteps, 0);
+  });
+
+  group('提醒安裝 Health Connect', () {
+    test('沒裝（Android 9～13）時要提醒；按去安裝會打開商店', () async {
+      hc.sdkStatus = HealthConnectSdkStatus.sdkUnavailableProviderUpdateRequired.nativeValue;
+      await make().start();
+      expect(service.healthConnectInstallable, isTrue);
+      expect(await service.shouldAskInstall(), isTrue);
+      await service.openInstallPage();
+      expect(hc.installCount, 1);
+    });
+
+    test('按「先不要」後不再自動提醒，步數繼續用感測器', () async {
+      hc.sdkStatus = HealthConnectSdkStatus.sdkUnavailableProviderUpdateRequired.nativeValue;
+      await make().start();
+      await service.declineInstall();
+      expect(await service.shouldAskInstall(), isFalse);
+      expect(service.healthConnectInstallable, isTrue); // 點「今日步數」卡片仍可再打開提醒
+      sensor.add(5000);
+      await settle();
+      sensor.add(5600);
+      await settle();
+      expect(service.todaySteps, 600);
+      await service.dispose();
+
+      await make().start(); // 下次開 App
+      expect(await service.shouldAskInstall(), isFalse);
+    });
+
+    test('裝不了的舊手機（Android 8）不提醒', () async {
+      hc.sdkStatus = HealthConnectSdkStatus.sdkUnavailable.nativeValue;
+      await make().start();
+      expect(service.healthConnectInstallable, isFalse);
+      expect(await service.shouldAskInstall(), isFalse);
+    });
+
+    test('已經有 Health Connect 就不提醒', () async {
+      await make().start();
+      expect(service.healthConnectInstallable, isFalse);
+      expect(await service.shouldAskInstall(), isFalse);
+    });
+
+    test('從商店裝好回到 App：跳授權畫面，之後改讀 Health Connect', () async {
+      hc
+        ..sdkStatus = HealthConnectSdkStatus.sdkUnavailableProviderUpdateRequired.nativeValue
+        ..granted = false
+        ..grantOnRequest = true
+        ..todaySteps = 6100;
+      await make().start();
+      expect(service.usingHealthConnect, isFalse);
+
+      hc.sdkStatus = HealthConnectSdkStatus.sdkAvailable.nativeValue; // 使用者裝好了
+      await service.reconnectHealthConnect();
+      await service.refresh();
+      expect(hc.requestCount, 1);
+      expect(service.usingHealthConnect, isTrue);
+      expect(service.healthConnectInstallable, isFalse);
+      expect(service.todaySteps, 6100);
+    });
   });
 
   group('跑步期間的步數', () {

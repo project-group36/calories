@@ -57,7 +57,40 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _refresh(uploadSteps: true);
+    if (state == AppLifecycleState.resumed) {
+      // 回到 App 時先重新檢查 Health Connect（使用者可能剛從商店裝好），再上傳步數
+      StepService.instance.reconnectHealthConnect().then((_) => _refresh(uploadSteps: true));
+    }
+  }
+
+  /// 手機沒有 Health Connect 時，提醒使用者去安裝。按「先不要」就繼續用手機計步器。
+  /// [auto] 為 true 是開 App 時自動提醒：使用者按過「先不要」就不再跳；
+  /// 點「今日步數」卡片打開時（auto = false）則一定會顯示。
+  Future<void> _askInstallHealthConnect({bool auto = true}) async {
+    final steps = StepService.instance;
+    if (auto ? !await steps.shouldAskInstall() : !steps.healthConnectInstallable) return;
+    if (!mounted) return;
+    final install = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('安裝 Health Connect？'),
+        content: const Text(
+          '安裝 Google 的「Health Connect」後，App 可以讀到你一整天的步數，'
+          '包含沒打開 App 時走的路。\n\n'
+          '不安裝的話，步數只會從每天第一次打開 App 開始計算。'
+          '之後想安裝，點首頁的「今日步數」就可以。',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('先不要')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('去安裝')),
+        ],
+      ),
+    );
+    if (install == true) {
+      await steps.openInstallPage(); // 打開 Play 商店；裝好回來時由 didChangeAppLifecycleState 接手
+    } else {
+      await steps.declineInstall();
+    }
   }
 
   Future<void> _refresh({bool uploadSteps = false}) async {
@@ -80,7 +113,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Future<void> _maybeStartTour() async {
     if (_tourChecked) return;
     _tourChecked = true;
-    if (!await Onboarding.shouldShow() || !mounted) return;
+    if (!mounted) return;
+    if (!await Onboarding.shouldShow()) {
+      // 沒有新手教學要跑：直接提醒安裝 Health Connect（如果需要）
+      _askInstallHealthConnect();
+      return;
+    }
+    // 有新手教學：等教學結束再提醒，避免兩個畫面疊在一起
     WidgetsBinding.instance.addPostFrameCallback((_) => _runTour());
   }
 
@@ -108,6 +147,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     ]);
     await Onboarding.markDone();
     _refresh();
+    await _askInstallHealthConnect(); // 教學結束後才提醒安裝 Health Connect
   }
 
   Future<void> _open(Widget page) async {
@@ -227,11 +267,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           Expanded(child: _mini('累計基礎代謝', signedKcal(-s.bmr), 'kcal · 依時間累加', AppColors.red)),
           const SizedBox(width: 8),
           Expanded(
-            child: _mini(
-              '今日步數',
-              StepService.instance.permissionDenied ? '未授權' : '${s.steps} 步',
-              '${signedKcal(-s.stepsKcal)} kcal',
-              AppColors.ink,
+            // 手機還沒裝 Health Connect 時，點這張卡片可以再打開安裝提醒
+            child: GestureDetector(
+              onTap: StepService.instance.healthConnectInstallable ? () => _askInstallHealthConnect(auto: false) : null,
+              child: _mini(
+                '今日步數',
+                StepService.instance.permissionDenied ? '未授權' : '${s.steps} 步',
+                '${signedKcal(-s.stepsKcal)} kcal',
+                AppColors.ink,
+              ),
             ),
           ),
         ]),

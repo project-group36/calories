@@ -22,8 +22,8 @@ import 'api.dart';
 ///    即時，但只能從「今天第一次打開 App」開始算，之前走的會漏掉。
 ///
 /// 兩個來源都只會「少算」不會「多算」，所以取較大的那個最接近實際步數。
-/// 沒有 Health Connect（Android 13 以下沒安裝、或使用者不允許）時，就只用感測器，
-/// 行為和改版前一樣。
+/// 沒有 Health Connect（Android 13 以下沒安裝）時，首頁會提醒使用者去安裝（見 home_page.dart）；
+/// 使用者不安裝、或不允許讀步數時，就只用感測器，行為和改版前一樣。
 class StepService {
   StepService._(this._health, this._isAndroid, this._askSensorPermission, this._sensorStream);
 
@@ -56,6 +56,9 @@ class StepService {
   /// 之後使用者若在 Health Connect 設定裡自己打開權限，下次 start() 會偵測到。
   static const _kHealthAsked = 'health_connect_asked';
 
+  /// 記錄「使用者在安裝提醒按了先不要」，之後開 App 不再自動跳提醒（點首頁「今日步數」仍可再打開）。
+  static const _kInstallDeclined = 'health_connect_install_declined';
+
   /// Health Connect 每分鐘讀一次（它沒有「步數變了就通知」的功能，只能自己去問）。
   static const pollInterval = Duration(minutes: 1);
 
@@ -64,6 +67,7 @@ class StepService {
   bool _started = false;
   bool _sensorReady = false; // 計步感測器權限已允許
   bool _healthReady = false; // Health Connect 可用且已允許讀步數
+  bool _healthInstallable = false; // 手機沒裝 Health Connect（或版本太舊），但可以從 Play 商店安裝
 
   int _raw = -1; // 感測器原始值（開機以來累計）
   int _sensorSteps = 0; // 感測器算出的今日步數
@@ -82,6 +86,38 @@ class StepService {
 
   /// 目前是否有從 Health Connect 讀步數（給畫面或除錯用）。
   bool get usingHealthConnect => _healthReady;
+
+  /// 手機沒有 Health Connect、但可以安裝（Android 9～13 沒裝，或需要更新）。
+  /// 首頁會依這個提醒使用者去安裝；Android 8 以下裝不了，這裡是 false，就直接用感測器。
+  bool get healthConnectInstallable => _healthInstallable;
+
+  /// 開 App 時要不要自動跳「安裝 Health Connect」提醒：可以安裝，而且使用者沒按過「先不要」。
+  Future<bool> shouldAskInstall() async {
+    if (!_healthInstallable) return false;
+    final prefs = await SharedPreferences.getInstance();
+    return !(prefs.getBool(_kInstallDeclined) ?? false);
+  }
+
+  /// 使用者按「先不要」：記下來，之後不再自動提醒，步數繼續用感測器算。
+  Future<void> declineInstall() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_kInstallDeclined, true);
+  }
+
+  /// 打開 Play 商店的 Health Connect 頁面。裝好回到 App 時，首頁會呼叫 [reconnectHealthConnect]。
+  Future<void> openInstallPage() async {
+    try {
+      await _health.installHealthConnect();
+    } catch (_) {}
+  }
+
+  /// 回到 App 時再檢查一次 Health Connect（例如使用者剛從商店裝好，或剛到設定裡打開權限）。
+  /// 只檢查 Health Connect，不會重問計步感測器權限，避免每次回到 App 都跳權限視窗。
+  Future<void> reconnectHealthConnect() async {
+    if (!_started || _healthReady) return;
+    await _connectHealth();
+    if (_healthReady) _poll ??= Timer.periodic(pollInterval, (_) => refresh());
+  }
 
   /// 目前的感測器原始累計值（跑步開始時記錄，用來算跑步期間的步數）。
   int get rawCount => _raw;
@@ -117,8 +153,12 @@ class StepService {
   Future<void> _connectHealth() async {
     if (!_isAndroid) return; // Health Connect 只有 Android 有
     try {
-      // 沒安裝或需要更新：不主動把使用者帶去商店，先用感測器
-      if (await _health.getHealthConnectSdkStatus() != HealthConnectSdkStatus.sdkAvailable) return;
+      final status = await _health.getHealthConnectSdkStatus();
+      // sdkUnavailableProviderUpdateRequired：Android 9～13 沒裝 Health Connect，或版本太舊 → 可以去商店安裝
+      // sdkUnavailable：Android 8 以下等裝不了的手機 → 只能用感測器
+      _healthInstallable = status == HealthConnectSdkStatus.sdkUnavailableProviderUpdateRequired;
+      // 還不能用時先用感測器；要不要提醒安裝由首頁決定（見 shouldAskInstall）
+      if (status != HealthConnectSdkStatus.sdkAvailable) return;
 
       var granted = await _health.hasPermissions(_types) ?? false;
       if (!granted) {
