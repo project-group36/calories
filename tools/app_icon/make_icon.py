@@ -1,4 +1,4 @@
-"""產生 Android 桌面圖示：淺綠底（#E7F3CF，App 的 limeSoft）、綠色 "cal"（Arial Rounded MT Bold，#6DAA1E）。
+"""產生 Android 桌面圖示：淺綠底（#E7F3CF，App 的 limeSoft）、墨綠 "cal"（Arial Rounded MT Bold 再加粗，#2E5A1C）。
 
 輸出到 mobile/android/app/src/main/res：
 - mipmap-*/ic_launcher_foreground.png：Android 8 以上的 adaptive icon 前景（108dp、透明底），
@@ -15,9 +15,10 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 TEXT = "cal"
-GREEN = (0x6D, 0xAA, 0x1E)
+GREEN = (0x2E, 0x5A, 0x1C)  # 墨綠
 BG = (0xE7, 0xF3, 0xCF)
 FG_RATIO, LEGACY_RATIO = 0.46, 0.68  # 字寬佔整張圖的比例
+STROKE = 0.035  # 字的外框加粗，佔字型大小的比例（0 = 原本粗細）
 FONT = sys.argv[1] if len(sys.argv) > 1 else "C:/Windows/Fonts/ARLRDBD.TTF"
 RES = Path(__file__).resolve().parents[2] / "mobile/android/app/src/main/res"
 DENSITIES = {"mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 4}
@@ -30,9 +31,12 @@ def render(size: int, width_ratio: float, bg: tuple[int, int, int, int]) -> Imag
     im = Image.new("RGBA", (big, big), bg)
     draw = ImageDraw.Draw(im)
     probe = ImageFont.truetype(FONT, 100)
-    font = ImageFont.truetype(FONT, int(100 * width_ratio * big / draw.textbbox((0, 0), TEXT, font=probe)[2]))
-    x0, y0, x1, y1 = draw.textbbox((0, 0), TEXT, font=font)
-    draw.text(((big - (x1 - x0)) / 2 - x0, (big - (y1 - y0)) / 2 - y0), TEXT, font=font, fill=GREEN + (255,))
+    probe_w = draw.textbbox((0, 0), TEXT, font=probe, stroke_width=round(100 * STROKE))[2]
+    size_pt = int(100 * width_ratio * big / probe_w)
+    font, stroke = ImageFont.truetype(FONT, size_pt), round(size_pt * STROKE)
+    x0, y0, x1, y1 = draw.textbbox((0, 0), TEXT, font=font, stroke_width=stroke)
+    draw.text(((big - (x1 - x0)) / 2 - x0, (big - (y1 - y0)) / 2 - y0), TEXT, font=font, fill=GREEN + (255,),
+              stroke_width=stroke, stroke_fill=GREEN + (255,))
     return im.resize((size, size), Image.LANCZOS)
 
 
