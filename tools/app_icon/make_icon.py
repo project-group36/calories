@@ -17,7 +17,7 @@ from pathlib import Path
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 TEXT = "cal"
-INK = (0xFF, 0xFE, 0xF4)  # 接近白、帶一點暖色
+INK = (0xFF, 0xFF, 0xFF)  # 白
 BG = (0xAD, 0xC3, 0x94)  # 灰綠
 FG_RATIO = 0.46  # 前景圖中字寬佔整張的比例；桌面裁成圓形後看得到中間約 72dp，約佔 0.69（仍在 66dp 安全區內）
 STROKE = 0.02  # 字的外框加粗，佔字型大小的比例（0 = 字型原本粗細）
