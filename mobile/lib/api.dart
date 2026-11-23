@@ -38,6 +38,18 @@ class Api {
     await _storage.write(key: 'token', value: token);
   }
 
+  /// 目前登入帳號的 ID（從 JWT 的 sub 取出，改帳號名稱也不會變）。沒登入或解析失敗回傳 null。
+  String? get userId {
+    final parts = _token?.split('.');
+    if (parts == null || parts.length != 3) return null;
+    try {
+      final payload = jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))));
+      return payload is Map ? payload['sub']?.toString() : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> logout() async {
     _token = null;
     _avatarCache = null;

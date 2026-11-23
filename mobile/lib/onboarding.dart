@@ -3,12 +3,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'api.dart';
 import 'models.dart';
 import 'theme.dart';
 
-/// 新手教學：只在這台手機第一次進首頁時出現，看完或按「略過」後就不再出現。
+/// 新手教學：每個帳號第一次進首頁時出現，看完或按「略過」後該帳號就不再出現。
+/// 記錄存在這台手機上，以帳號 ID 區分，所以同一支手機換新帳號登入也會看到教學。
 class Onboarding {
-  static const _key = 'onboarding_done_v1';
+  static String get _key => 'onboarding_done_v1_${Api.instance.userId ?? 'guest'}';
 
   static Future<bool> shouldShow() async {
     final prefs = await SharedPreferences.getInstance();
