@@ -80,9 +80,22 @@ class FakeBackend {
   http.Response error(int status, String msg) =>
       json({'detail': status == 422 ? [{'msg': 'Value error, $msg'}] : msg}, status);
 
+  /// 和真的後端一樣發 JWT 格式的 token：App 會從中間那段的 sub 讀出帳號 ID（新手教學依帳號記錄）
+  String token(FakeUser u) =>
+      'x.${base64Url.encode(utf8.encode(jsonEncode({'sub': '${u.id}'}))).replaceAll('=', '')}.sig';
+
+  int? _idOf(String token) {
+    try {
+      final payload = jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(token.split('.')[1]))));
+      return int.parse(payload['sub'] as String);
+    } catch (_) {
+      return null;
+    }
+  }
+
   FakeUser? _auth(http.Request r) {
     final h = r.headers['Authorization'] ?? '';
-    final id = int.tryParse(h.replaceFirst('Bearer tok-', ''));
+    final id = _idOf(h.replaceFirst('Bearer ', ''));
     return users.where((u) => u.id == id).firstOrNull;
   }
 
@@ -192,13 +205,13 @@ class FakeBackend {
       if (!passwordOk(body['password'])) return error(422, '密碼需為 8–64 碼、不含空白，且同時包含英文和數字');
       if (users.any((u) => u.username == username)) return error(409, '這個帳號已經有人使用');
       final u = addUser(username, body['password'], name: name);
-      return json({'token': 'tok-${u.id}', 'profile_complete': false}, 201);
+      return json({'token': token(u), 'profile_complete': false}, 201);
     }
     if (r.method == 'POST' && path == '/auth/login') {
       final username = (body['username'] as String).trim().toLowerCase();
       final u = users.where((u) => u.username == username && u.password == body['password']).firstOrNull;
       if (u == null) return error(401, '帳號或密碼錯誤');
-      return json({'token': 'tok-${u.id}', 'profile_complete': u.complete});
+      return json({'token': token(u), 'profile_complete': u.complete});
     }
     if (path == '/formulas') {
       return json(jsonDecode(File('test/fixtures/formulas.json').readAsStringSync()));
@@ -342,7 +355,8 @@ void main() {
     ImagePickerPlatform.instance = picker;
     FlutterSecureStorage.setMockInitialValues({});
     // 這些測試不測新手教學，當作已經看過，免得教學蓋住首頁按鈕
-    SharedPreferences.setMockInitialValues({'onboarding_done_v1': true});
+    // 教學是每個帳號各自記錄（key 後面接帳號 ID），測試最多建立幾個帳號，全部標成看過
+    SharedPreferences.setMockInitialValues({for (var id = 1; id <= 10; id++) 'onboarding_done_v1_$id': true});
     await Api.instance.logout();
     // 首頁會要求「體能活動」權限：模擬使用者拒絕，避免需要真的計步器
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
@@ -979,7 +993,7 @@ void main() {
         expect(find.text('今日熱量收支'), findsOneWidget);
         expect(find.text('下一步'), findsNothing);
         expect(find.text('波霸奶茶'), findsNothing); // 拍照頁的範例沒有被存進明細
-        expect((await SharedPreferences.getInstance()).getBool('onboarding_done_v1'), isTrue);
+        expect((await SharedPreferences.getInstance()).getBool('onboarding_done_v1_1'), isTrue);
 
         await launch(tester); // 重開 App
         expect(find.text('歡迎使用 Calories App'), findsNothing);

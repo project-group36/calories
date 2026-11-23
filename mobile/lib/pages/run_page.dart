@@ -269,8 +269,8 @@ class _RunPageState extends State<RunPage> {
     _closeGpsLostBar();
     _tick?.cancel();
     _flush?.cancel();
-    final raw = StepService.instance.rawCount;
-    final stepsDuring = (_startSteps >= 0 && raw >= _startSteps) ? raw - _startSteps : 0;
+    // 跑步期間的步數：優先用感測器的即時數字，感測器不能用時改查 Health Connect（見 steps.dart）
+    final stepsDuring = await StepService.instance.stepsDuring(startRaw: _startSteps, from: _startedAt ?? DateTime.now());
     try {
       final a = await Api.instance.finishRun(id, List.of(_buffer), stepsDuring, _clock.elapsed.inMilliseconds / 1000);
       if (!mounted) return;
