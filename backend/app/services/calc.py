@@ -84,6 +84,69 @@ def equivalent_run_km(net_kcal: float, weight_kg: float) -> float:
     return net_kcal / run_kcal_per_km(weight_kg)
 
 
+# ---------- 腳踏車 ----------
+# 騎車省力，不適用跑步的 ACSM 公式；改用運動界通用的 MET 法
+# （Compendium of Physical Activities，依速度分級）。
+BIKE_WEIGHT_KG = 8.0  # 連人帶車估一台約 8 kg，用於爬坡做功
+GRAVITY = 9.81
+JOULE_PER_KCAL = 4184.0
+CYCLING_EFFICIENCY = 0.24  # 騎車把代謝能轉成前進／爬升的效率約 24%
+
+
+def cycling_met(speed_m_min: float) -> float:
+    """依騎乘速度查 MET。速度為每分鐘公尺，換成時速後分級。"""
+    kmh = speed_m_min * 60 / 1000
+    if kmh < 16:
+        return 4.0
+    if kmh < 19:
+        return 6.8
+    if kmh < 22:
+        return 8.0
+    if kmh < 25:
+        return 10.0
+    if kmh < 30:
+        return 12.0
+    return 15.8
+
+
+def cycling_kcal(speed_m_min: float, grade: float, minutes: float, weight_kg: float) -> float:
+    """騎車淨消耗 = 速度 MET 的基礎消耗 + 上坡抬升做功。
+
+    和跑步一樣下坡不加分（grade 取正）。簽名與 acsm_kcal 相同，方便依運動種類替換。
+    """
+    minutes = max(minutes, 0.0)
+    base = cycling_met(speed_m_min) * weight_kg * (minutes / 60)
+    rise = max(grade, 0.0) * speed_m_min * minutes  # 這段爬升高度 = 坡度 × 水平距離
+    hill = (weight_kg + BIKE_WEIGHT_KG) * GRAVITY * rise / JOULE_PER_KCAL / CYCLING_EFFICIENCY
+    return base + hill
+
+
+# ---------- 游泳 ----------
+# 沒有 GPS。強度只決定 MET（用力程度），所以「游越用力熱量越多」符合直覺；
+# 距離只用來估「實際游了多久」（休息沒有距離，自然排除），用一個固定的游泳均速換算。
+SWIM_MET: dict[str, float] = {
+    "light": 6.0,      # 輕鬆：慢、換氣多
+    "moderate": 8.3,   # 中等：穩定持續
+    "vigorous": 9.8,   # 激烈：用力快游
+}
+SWIM_PACE_M_MIN = 35.0  # 一般游泳均速，只用來把距離換成實際游泳時間
+
+
+def swim_kcal(intensity: str, distance_m: float | None, elapsed_s: float, weight_kg: float) -> float:
+    """游泳淨消耗 = MET × 體重 × 實際游泳時間。
+
+    有輸入距離：實際時間 = 距離 ÷ 均速（上限為碼表總時間，避免亂填超大距離；也排除休息）。
+    沒輸入距離：假設整段碼表時間都在游。
+    """
+    met = SWIM_MET.get(intensity, SWIM_MET["moderate"])
+    elapsed_min = max(elapsed_s, 0.0) / 60
+    if distance_m and distance_m > 0:
+        active_min = min(distance_m / SWIM_PACE_M_MIN, elapsed_min)
+    else:
+        active_min = elapsed_min
+    return met * weight_kg * (active_min / 60)
+
+
 SWEETNESS_RATIO = {"無糖": 0.0, "微糖": 0.3, "半糖": 0.5, "少糖": 0.7, "全糖": 1.0}
 
 

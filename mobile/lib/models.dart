@@ -146,6 +146,8 @@ class Recognition {
 class Activity {
   Activity.fromJson(Map<String, dynamic> j)
       : id = j['id'],
+        type = j['type'] ?? 'run',
+        intensity = j['intensity'],
         startedAt = _utc(j['started_at']),
         durationS = _d(j['duration_s']),
         distanceKm = _d(j['distance_km']),
@@ -155,7 +157,16 @@ class Activity {
             .map((seg) => (seg as List).map((p) => [for (final v in p as List) _d(v)]).toList())
             .toList();
   final int id;
+  final String type; // run | cycle | swim
+  final String? intensity; // 僅游泳：light | moderate | vigorous
   final DateTime startedAt;
   final double durationS, distanceKm, elevationGainM, kcal;
   final List<List<List<double>>> route; // 每段 [[lat, lng, t], ...]，t＝UNIX 秒（舊格式可能沒有）
+
+  bool get hasMap => type != 'swim'; // 跑步、騎車有地圖；游泳沒有
+
+  String get typeName => switch (type) { 'cycle' => '騎車', 'swim' => '游泳', _ => '跑步' };
+
+  static const intensityNames = {'light': '輕鬆', 'moderate': '中等', 'vigorous': '激烈'};
+  String? get intensityName => intensityNames[intensity];
 }

@@ -21,7 +21,7 @@ class RunListPage extends StatelessWidget {
             if (!snap.hasData) return const Center(child: CircularProgressIndicator());
             final runs = snap.data!;
             if (runs.isEmpty) {
-              return const Center(child: Text('還沒有跑步紀錄', style: TextStyle(color: AppColors.muted)));
+              return const Center(child: Text('還沒有運動紀錄', style: TextStyle(color: AppColors.muted)));
             }
             return ListView.separated(
               padding: const EdgeInsets.all(16),
@@ -58,14 +58,17 @@ class _RunCard extends StatelessWidget {
                   width: 48,
                   height: 48,
                   child: a.route.isEmpty
-                      ? Container(color: AppColors.soft)
+                      ? Container(
+                          color: AppColors.soft,
+                          child: Icon(_icon(a.type), color: AppColors.muted),
+                        )
                       : IgnorePointer(child: RouteMap(segments: toLatLng(a.route), times: toTimes(a.route), interactive: false, showEnds: false, fitPadding: 4)),
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${t.year}/${t.month}/${t.day}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                  Text('${a.typeName} · ${t.year}/${t.month}/${t.day}', style: const TextStyle(fontWeight: FontWeight.w700)),
                   Text('星期${weekdays[t.weekday - 1]} · ${hhmm(t)}', style: const TextStyle(fontSize: 11, color: AppColors.muted)),
                 ]),
               ),
@@ -73,7 +76,11 @@ class _RunCard extends StatelessWidget {
             ]),
             const Divider(color: AppColors.line),
             Row(children: [
-              _stat(a.distanceKm.toStringAsFixed(2), '公里'),
+              // 游泳有距離顯示公尺、沒距離顯示「—」；跑步、騎車顯示公里
+              if (a.type == 'swim')
+                _stat(a.distanceKm > 0 ? '${(a.distanceKm * 1000).round()}' : '—', a.distanceKm > 0 ? '公尺' : '距離')
+              else
+                _stat(a.distanceKm.toStringAsFixed(2), '公里'),
               _stat('${a.kcal.round()}', '卡路里', color: AppColors.red),
               _stat(duration(a.durationS), '時間'),
             ]),
@@ -82,6 +89,12 @@ class _RunCard extends StatelessWidget {
       ),
     );
   }
+
+  IconData _icon(String type) => switch (type) {
+        'cycle' => Icons.directions_bike,
+        'swim' => Icons.pool,
+        _ => Icons.directions_run,
+      };
 
   Widget _stat(String v, String label, {Color color = AppColors.ink}) => Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

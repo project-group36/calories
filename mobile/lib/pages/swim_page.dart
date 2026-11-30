@@ -1,0 +1,235 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../api.dart';
+import '../models.dart';
+import '../theme.dart';
+import '../widgets.dart';
+
+enum _SwimState { idle, running, paused }
+
+/// ⑧ 游泳。沒有 GPS：開始前選強度，運動中用碼表計時並即時估熱量，
+/// 結束時可選填總距離，由後端換算實際游泳時間重新計算（見後端 calc.swim_kcal）。
+class SwimPage extends StatefulWidget {
+  const SwimPage({super.key});
+  @override
+  State<SwimPage> createState() => _SwimPageState();
+}
+
+class _SwimPageState extends State<SwimPage> {
+  // 強度 → MET（和後端 calc.SWIM_MET 一致），只用來即時估熱量；正式熱量由後端算
+  static const _met = {'light': 6.0, 'moderate': 8.3, 'vigorous': 9.8};
+
+  _SwimState _state = _SwimState.idle;
+  String _intensity = 'moderate';
+  int? _activityId;
+  double? _weight; // 用來即時估熱量；拿不到就只顯示時間
+  final _clock = Stopwatch();
+  Timer? _tick;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Api.instance.me().then((p) {
+      if (mounted) setState(() => _weight = p.weightKg);
+    }).catchError((_) {});
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  double get _elapsedS => _clock.elapsed.inMilliseconds / 1000;
+
+  /// 運動中的即時熱量估計：假設整段都在游（和「沒填距離」的算法一致）。
+  double get _liveKcal => _weight == null ? 0 : _met[_intensity]! * _weight! * (_elapsedS / 3600);
+
+  Future<void> _start() async {
+    setState(() => _busy = true);
+    try {
+      final a = await Api.instance.startActivity(type: 'swim', intensity: _intensity);
+      _activityId = a.id;
+      _clock.start();
+      _tick = Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
+      setState(() => _state = _SwimState.running);
+    } catch (e) {
+      if (mounted) showError(context, e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _togglePause() {
+    setState(() {
+      if (_state == _SwimState.running) {
+        _clock.stop();
+        _state = _SwimState.paused;
+      } else {
+        _clock.start();
+        _state = _SwimState.running;
+      }
+    });
+  }
+
+  Future<void> _finish() async {
+    final id = _activityId;
+    if (id == null) return;
+    _clock.stop();
+    _tick?.cancel();
+    final distance = await _askDistance();
+    if (!mounted) return;
+    setState(() => _busy = true);
+    try {
+      final a = await Api.instance.finishSwim(id, _elapsedS, distance);
+      if (mounted) Navigator.of(context).pop(a); // 交回選擇運動頁，換成結果頁
+    } catch (e) {
+      if (mounted) {
+        showError(context, '$e（可以再按一次完成）');
+        setState(() {
+          _busy = false;
+          _state = _SwimState.paused;
+        });
+      }
+    }
+  }
+
+  /// 結束時詢問總距離（公尺），可留空。留空代表整段都在游。
+  Future<double?> _askDistance() async {
+    final controller = TextEditingController();
+    return showDialog<double?>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        title: const Text('這次游了多遠？'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Text('輸入總距離會更準（休息時間不會算進去）。不知道可以留空。',
+              style: TextStyle(fontSize: 13, color: AppColors.muted)),
+          const SizedBox(height: 12),
+          TextField(
+            controller: controller,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            decoration: const InputDecoration(labelText: '總距離', suffixText: '公尺', isDense: true),
+          ),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, null), child: const Text('不填')),
+          FilledButton(
+            onPressed: () {
+              final v = double.tryParse(controller.text);
+              Navigator.pop(context, v != null && v > 0 ? v : null);
+            },
+            child: const Text('完成'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final active = _state != _SwimState.idle;
+    return PopScope(
+      canPop: !active,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) showError(context, '游泳記錄中，請先按「完成」');
+      },
+      child: Scaffold(
+        appBar: AppBar(title: const Text('游泳'), automaticallyImplyLeading: !active),
+        body: Padding(
+          padding: const EdgeInsets.all(20),
+          child: active ? _liveView() : _idleView(),
+        ),
+      ),
+    );
+  }
+
+  Widget _idleView() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('選擇強度', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 4),
+        const Text('游泳沒有 GPS，強度用來估計消耗；游完可以再輸入總距離讓結果更準。',
+            style: TextStyle(fontSize: 12, color: AppColors.muted)),
+        const SizedBox(height: 16),
+        for (final e in const [
+          ('light', '輕鬆', '慢慢游、換氣多'),
+          ('moderate', '中等', '穩定持續地游'),
+          ('vigorous', '激烈', '用力、快速地游'),
+        ])
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Material(
+              color: _intensity == e.$1 ? AppColors.limeSoft : AppColors.card,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: BorderSide(color: _intensity == e.$1 ? AppColors.lime : AppColors.line, width: 2),
+              ),
+              child: ListTile(
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                title: Text(e.$2, style: const TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: Text(e.$3),
+                trailing: _intensity == e.$1 ? const Icon(Icons.check_circle, color: AppColors.ink) : null,
+                onTap: () => setState(() => _intensity = e.$1),
+              ),
+            ),
+          ),
+        const Spacer(),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton(
+            onPressed: _busy ? null : _start,
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.lime,
+              foregroundColor: AppColors.ink,
+              padding: const EdgeInsets.symmetric(vertical: 16),
+            ),
+            child: _busy
+                ? const CircularProgressIndicator(color: AppColors.ink)
+                : const Text('開始游泳', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+          ),
+        ),
+      ]);
+
+  Widget _liveView() => Column(children: [
+        const SizedBox(height: 24),
+        Text(Activity.intensityNames[_intensity]!, style: const TextStyle(fontSize: 16, color: AppColors.muted)),
+        const SizedBox(height: 8),
+        Text(duration(_elapsedS), style: const TextStyle(fontSize: 56, fontWeight: FontWeight.w900)),
+        const Text('時間', style: TextStyle(color: AppColors.muted)),
+        const SizedBox(height: 24),
+        Text('${_liveKcal.round()}',
+            style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w800, color: AppColors.red)),
+        const Text('kcal（估計，完成後依距離修正）', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+        if (_state == _SwimState.paused) ...[
+          const SizedBox(height: 8),
+          const Text('已暫停', style: TextStyle(color: AppColors.red, fontWeight: FontWeight.w700)),
+        ],
+        const Spacer(),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          _round(Colors.white, Icon(_state == _SwimState.running ? Icons.pause : Icons.play_arrow, size: 30), _togglePause),
+          const SizedBox(width: 28),
+          _round(AppColors.red,
+              _busy
+                  ? const CircularProgressIndicator(color: Colors.white)
+                  : const Text('完成', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+              _busy ? null : _finish),
+        ]),
+        const SizedBox(height: 24),
+      ]);
+
+  Widget _round(Color bg, Widget child, VoidCallback? onTap) => Material(
+        color: bg,
+        shape: const CircleBorder(),
+        elevation: 6,
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: SizedBox(width: 68, height: 68, child: Center(child: child)),
+        ),
+      );
+}

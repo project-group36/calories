@@ -93,7 +93,16 @@ def fill_elevation(points: list[dict], provider: ElevationProvider) -> None:
         p["ele"] = h
 
 
-def _segment_kcal(seg: list[dict], weight_kg: float) -> tuple[float, float, float]:
+def _run_kcal(speed: float, grade: float, minutes: float, weight_kg: float) -> float:
+    """跑步／走路：速度達慢跑門檻用跑步公式，否則走路公式。"""
+    return calc.acsm_kcal(speed, grade, minutes, weight_kg, running=calc.is_running_speed(speed))
+
+
+# 依運動種類選熱量公式（簽名都是 speed_m_min, grade, minutes, weight_kg）
+KCAL_FN = {"run": _run_kcal, "cycle": calc.cycling_kcal}
+
+
+def _segment_kcal(seg: list[dict], weight_kg: float, kcal_fn=_run_kcal) -> tuple[float, float, float]:
     """回傳 (距離 m, 爬升 m, 熱量 kcal)。每累積 GRADE_WINDOW_M 結算一個區塊。"""
     distance = gain = kcal = 0.0
     anchor = seg[0]
@@ -112,12 +121,16 @@ def _segment_kcal(seg: list[dict], weight_kg: float) -> tuple[float, float, floa
                 grade = rise / chunk_d
                 gain += max(rise, 0.0)
                 speed = chunk_d / minutes
-                kcal += calc.acsm_kcal(speed, grade, minutes, weight_kg, running=calc.is_running_speed(speed))
+                kcal += kcal_fn(speed, grade, minutes, weight_kg)
             anchor, chunk_d = cur, 0.0
     return distance, gain, kcal
 
 
-def compute_run(points: list[dict], weight_kg: float, provider: ElevationProvider | None = None) -> RunStats:
+def compute_run(
+    points: list[dict], weight_kg: float, provider: ElevationProvider | None = None, activity_type: str = "run"
+) -> RunStats:
+    """跑步或騎車（兩者都有 GPS 軌跡）。activity_type 決定用哪個熱量公式。"""
+    kcal_fn = KCAL_FN.get(activity_type, _run_kcal)
     stats = RunStats()
     for raw_seg in split_segments(points):
         stats.duration_s += max(raw_seg[-1]["t"] - raw_seg[0]["t"], 0.0)
@@ -126,7 +139,7 @@ def compute_run(points: list[dict], weight_kg: float, provider: ElevationProvide
             continue
         if provider is not None:
             fill_elevation(seg, provider)
-        d, g, k = _segment_kcal(seg, weight_kg)
+        d, g, k = _segment_kcal(seg, weight_kg, kcal_fn)
         stats.distance_m += d
         stats.elevation_gain_m += g
         stats.kcal += k
