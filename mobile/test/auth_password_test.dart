@@ -1,4 +1,5 @@
-// 登入／註冊頁密碼欄位的「眼睛」顯示切換（不需要手機或模擬器）。
+// 登入／註冊頁、變更密碼頁的「眼睛」顯示切換（不需要手機或模擬器）。
+import 'package:calorie_app/pages/account_page.dart';
 import 'package:calorie_app/pages/auth_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -45,5 +46,20 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: AuthPage()));
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.visibility), findsOneWidget); // 全頁只有一個眼睛
+  });
+
+  testWidgets('變更密碼頁：三個密碼欄都有眼睛，點一下全部顯示', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: PasswordEditPage()));
+    await tester.pumpAndSettle();
+
+    Iterable<EditableText> fields() => tester.widgetList<EditableText>(find.byType(EditableText));
+    expect(fields().length, 3); // 目前的密碼、新密碼、再輸入一次
+    expect(fields().every((e) => e.obscureText), isTrue);
+    expect(find.byIcon(Icons.visibility), findsNWidgets(3));
+
+    await tester.tap(find.byIcon(Icons.visibility).first);
+    await tester.pumpAndSettle();
+    expect(fields().every((e) => !e.obscureText), isTrue); // 共用開關，三個一起顯示
+    expect(find.byIcon(Icons.visibility_off), findsNWidgets(3));
   });
 }
