@@ -79,55 +79,59 @@ class _SwimPageState extends State<SwimPage> {
   Future<void> _finish() async {
     final id = _activityId;
     if (id == null) return;
+    // 先問距離（必填）。按「取消」就回去繼續游，碼表不中斷。
+    final distance = await _askDistance();
+    if (distance == null || !mounted) return;
     _clock.stop();
     _tick?.cancel();
-    final distance = await _askDistance();
-    if (!mounted) return;
     setState(() => _busy = true);
     try {
       final a = await Api.instance.finishSwim(id, _elapsedS, distance);
       if (mounted) Navigator.of(context).pop(a); // 交回選擇運動頁，換成結果頁
     } catch (e) {
       if (mounted) {
+        // 失敗：碼表繼續走，可以再按一次完成
+        _clock.start();
+        _tick ??= Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
         showError(context, '$e（可以再按一次完成）');
-        setState(() {
-          _busy = false;
-          _state = _SwimState.paused;
-        });
+        setState(() => _busy = false);
       }
     }
   }
 
-  /// 結束時詢問總距離（公尺），可留空。留空代表整段都在游。
+  /// 結束時詢問總距離（公尺）。必填：輸入正整數才能完成；按「取消」回去繼續游。
   Future<double?> _askDistance() async {
     final controller = TextEditingController();
     return showDialog<double?>(
       context: context,
       barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        title: const Text('這次游了多遠？'),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Text('輸入總距離會更準（休息時間不會算進去）。不知道可以留空。',
-              style: TextStyle(fontSize: 13, color: AppColors.muted)),
-          const SizedBox(height: 12),
-          TextField(
-            controller: controller,
-            autofocus: true,
-            keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            decoration: const InputDecoration(labelText: '總距離', suffixText: '公尺', isDense: true),
-          ),
-        ]),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, null), child: const Text('不填')),
-          FilledButton(
-            onPressed: () {
-              final v = double.tryParse(controller.text);
-              Navigator.pop(context, v != null && v > 0 ? v : null);
-            },
-            child: const Text('完成'),
-          ),
-        ],
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialog) {
+          final valid = (double.tryParse(controller.text) ?? 0) > 0;
+          return AlertDialog(
+            title: const Text('這次游了多遠？'),
+            content: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Text('請輸入總距離，休息時間不會算進去，熱量才準確。\n不確定可以按「取消」回去繼續游。',
+                  style: TextStyle(fontSize: 13, color: AppColors.muted)),
+              const SizedBox(height: 12),
+              TextField(
+                controller: controller,
+                autofocus: true,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                onChanged: (_) => setDialog(() {}),
+                decoration: const InputDecoration(labelText: '總距離', suffixText: '公尺', isDense: true),
+              ),
+            ]),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(context, null), child: const Text('取消')),
+              FilledButton(
+                onPressed: valid ? () => Navigator.pop(context, double.parse(controller.text)) : null,
+                child: const Text('完成'),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

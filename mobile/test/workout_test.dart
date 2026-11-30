@@ -2,7 +2,6 @@
 // 熱量公式由 backend/tests/test_cycle_swim.py 驗證；這裡只驗畫面行為與送出的請求。
 import 'dart:convert';
 
-import 'package:calorie_app/api.dart';
 import 'package:calorie_app/models.dart';
 import 'package:calorie_app/pages/run_result_page.dart';
 import 'package:calorie_app/pages/sport_page.dart';
@@ -139,6 +138,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('這次游了多遠？'), findsOneWidget);
       await tester.enterText(find.byType(TextField), '600');
+      await tester.pump(); // 讓對話框的「完成」依輸入重新啟用
       await tester.tap(find.widgetWithText(FilledButton, '完成'));
       await tester.pumpAndSettle();
 
@@ -151,18 +151,26 @@ void main() {
     });
   });
 
-  testWidgets('游泳完成可不填距離', (tester) async {
+  testWidgets('游泳距離必填：沒填不能完成，取消可繼續游', (tester) async {
     await run(tester, () async {
       await tester.pumpWidget(const MaterialApp(home: SwimPage()));
       await tester.pumpAndSettle();
       await tester.tap(find.text('開始游泳'));
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
+
       await tester.tap(find.text('完成'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('不填'));
+      // 還沒輸入距離 → 對話框的「完成」停用
+      final finishBtn = tester.widget<FilledButton>(find.widgetWithText(FilledButton, '完成'));
+      expect(finishBtn.onPressed, isNull);
+
+      // 取消 → 回到計時畫面，沒有送出 finish
+      await tester.tap(find.text('取消'));
       await tester.pumpAndSettle();
-      expect(backend.lastFinishBody!.containsKey('distance_m'), isFalse);
+      expect(find.text('這次游了多遠？'), findsNothing);
+      expect(backend.lastFinishBody, isNull);
+      expect(find.text('時間'), findsOneWidget); // 仍在計時畫面
     });
   });
 

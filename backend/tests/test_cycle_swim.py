@@ -53,12 +53,6 @@ def test_swim_active_time_capped_by_elapsed():
     assert k == pytest.approx(8.3 * 60 * (10 / 60))
 
 
-def test_swim_kcal_without_distance_uses_full_time():
-    # 沒距離 → 假設整段 20 分鐘都在游
-    k = calc.swim_kcal("vigorous", distance_m=None, elapsed_s=20 * 60, weight_kg=60)
-    assert k == pytest.approx(9.8 * 60 * (20 / 60))
-
-
 def test_swim_harder_intensity_burns_more_for_same_distance():
     # 同樣距離，強度越高熱量越多（符合直覺：游越用力消耗越多）
     light = calc.swim_kcal("light", 500, 60 * 60, 60)
@@ -104,11 +98,18 @@ def test_swim_flow_no_gps(client, auth):
     assert done["kcal"] == round(8.3 * 70 * (600 / 35 / 60))
 
 
-def test_swim_without_distance_uses_full_duration(client, auth):
+def test_swim_finish_requires_distance(client, auth):
     _complete_profile(client, auth)
     a = client.post("/activities", json={"type": "swim", "intensity": "light"}, headers=auth).json()
-    done = client.post(f"/activities/{a['id']}/finish", json={"duration_s": 20 * 60}, headers=auth).json()
-    assert done["kcal"] == round(6.0 * 70 * (20 / 60))
+    # 沒有距離 → 擋下，不能結束
+    r = client.post(f"/activities/{a['id']}/finish", json={"duration_s": 20 * 60}, headers=auth)
+    assert r.status_code == 400
+    assert "距離" in r.json()["detail"]
+    # 補上距離就能結束
+    done = client.post(f"/activities/{a['id']}/finish",
+                       json={"duration_s": 60 * 60, "distance_m": 700}, headers=auth).json()
+    assert done["status"] == "finished"
+    assert done["kcal"] == round(6.0 * 70 * (700 / 35 / 60))
 
 
 def test_cycle_and_swim_show_in_history(client, auth, db_session):

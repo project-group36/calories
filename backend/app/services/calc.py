@@ -123,7 +123,7 @@ def cycling_kcal(speed_m_min: float, grade: float, minutes: float, weight_kg: fl
 
 # ---------- 游泳 ----------
 # 沒有 GPS。強度只決定 MET（用力程度），所以「游越用力熱量越多」符合直覺；
-# 距離只用來估「實際游了多久」（休息沒有距離，自然排除），用一個固定的游泳均速換算。
+# 總距離（必填）用來估「實際游了多久」（休息沒有距離，自然排除），用一個固定的游泳均速換算。
 SWIM_MET: dict[str, float] = {
     "light": 6.0,      # 輕鬆：慢、換氣多
     "moderate": 8.3,   # 中等：穩定持續
@@ -132,18 +132,15 @@ SWIM_MET: dict[str, float] = {
 SWIM_PACE_M_MIN = 35.0  # 一般游泳均速，只用來把距離換成實際游泳時間
 
 
-def swim_kcal(intensity: str, distance_m: float | None, elapsed_s: float, weight_kg: float) -> float:
+def swim_kcal(intensity: str, distance_m: float, elapsed_s: float, weight_kg: float) -> float:
     """游泳淨消耗 = MET × 體重 × 實際游泳時間。
 
-    有輸入距離：實際時間 = 距離 ÷ 均速（上限為碼表總時間，避免亂填超大距離；也排除休息）。
-    沒輸入距離：假設整段碼表時間都在游。
+    實際時間 = 距離 ÷ 均速，上限為碼表總時間（避免亂填超大距離；休息沒有距離，自然排除）。
+    距離為必填（App 與 API 都會擋）；若傳入非正值則以 0 計。
     """
     met = SWIM_MET.get(intensity, SWIM_MET["moderate"])
     elapsed_min = max(elapsed_s, 0.0) / 60
-    if distance_m and distance_m > 0:
-        active_min = min(distance_m / SWIM_PACE_M_MIN, elapsed_min)
-    else:
-        active_min = elapsed_min
+    active_min = min(max(distance_m, 0.0) / SWIM_PACE_M_MIN, elapsed_min)
     return met * weight_kg * (active_min / 60)
 
 

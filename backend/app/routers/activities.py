@@ -116,15 +116,18 @@ def finish(
 
 
 def _finish_swim(a: Activity, body: FinishIn, user: User) -> None:
-    """游泳結算：用強度、碼表時間、選填距離算熱量（見 calc.swim_kcal）。
+    """游泳結算：用強度、碼表時間、總距離算熱量（見 calc.swim_kcal）。
 
+    總距離必填：沒有距離就無法由強度算出實際游泳時間，熱量會不準，所以直接擋下。
     游泳沒有 GPS 點可交叉比對，App 碼表就是唯一時間來源，直接採用（不像跑步用伺服器時間設上限）。
     """
+    if body.distance_m is None or body.distance_m <= 0:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "請輸入游泳的總距離（公尺）")
     if body.duration_s is not None:
         a.duration_s = body.duration_s
     else:
         a.duration_s = (a.ended_at - a.started_at).total_seconds()
-    a.distance_m = body.distance_m or 0.0
+    a.distance_m = body.distance_m
     a.elevation_gain_m = 0.0
     a.kcal = calc.swim_kcal(_swim_intensity(a), a.distance_m, a.duration_s, user.weight_kg or 60)
 
