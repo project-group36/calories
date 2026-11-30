@@ -312,14 +312,7 @@ class _PasswordEditPageState extends State<PasswordEditPage> {
         _field('新密碼', _next),
         const SizedBox(height: 12),
         _field('再輸入一次新密碼', _confirm),
-        Align(
-          alignment: Alignment.centerRight,
-          child: TextButton.icon(
-            onPressed: () => setState(() => _show = !_show),
-            icon: Icon(_show ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 18),
-            label: Text(_show ? '隱藏密碼' : '顯示密碼'),
-          ),
-        ),
+        const SizedBox(height: 12),
         AppCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             for (final r in rules.entries)
@@ -353,6 +346,15 @@ class _PasswordEditPageState extends State<PasswordEditPage> {
         keyboardType: TextInputType.visiblePassword,
         inputFormatters: [LengthLimitingTextInputFormatter(64)],
         onChanged: (_) => setState(() => _serverError = error == null ? _serverError : null),
-        decoration: InputDecoration(labelText: label, errorText: error),
+        decoration: InputDecoration(
+          labelText: label,
+          errorText: error,
+          // 點眼睛切換三個密碼欄位的明碼顯示（共用同一個開關）
+          suffixIcon: IconButton(
+            icon: Icon(_show ? Icons.visibility_off : Icons.visibility, color: AppColors.muted),
+            tooltip: _show ? '隱藏密碼' : '顯示密碼',
+            onPressed: () => setState(() => _show = !_show),
+          ),
+        ),
       );
 }
