@@ -16,12 +16,13 @@ import 'run_result_page.dart';
 
 enum _RunState { idle, running, paused }
 
-/// ⑧ 跑步。手機只負責收集 GPS 點並每 10 秒上傳；距離與熱量由後端計算後回傳。
-/// 螢幕關掉時以前景服務（通知列常駐）繼續記錄。
+/// ⑧ 跑步／騎車。手機只負責收集 GPS 點並每 10 秒上傳；距離與熱量由後端計算後回傳。
+/// 螢幕關掉時以前景服務（通知列常駐）繼續記錄。騎車和跑步畫面相同，只差熱量公式（後端依 type 決定）。
 class RunPage extends StatefulWidget {
-  const RunPage({super.key, this.tour = false});
+  const RunPage({super.key, this.tour = false, this.type = 'run'});
   /// 新手教學模式：不要求定位、不會開始記錄，介紹完自動回上一頁。
   final bool tour;
+  final String type; // run | cycle
   @override
   State<RunPage> createState() => _RunPageState();
 }
@@ -106,7 +107,7 @@ class _RunPageState extends State<RunPage> {
     if (!await _ensurePermission()) return;
     setState(() => _busy = true);
     try {
-      final a = await Api.instance.startRun();
+      final a = await Api.instance.startActivity(type: widget.type);
       _activityId = a.id;
       _startedAt = DateTime.now();
       _startSteps = StepService.instance.rawCount;
@@ -316,7 +317,7 @@ class _RunPageState extends State<RunPage> {
           child: Row(children: [
             _pill(Row(children: [
               IconButton(onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.arrow_back)),
-              const Text('跑步', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+              Text(widget.type == 'cycle' ? '騎車' : '跑步', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
               const SizedBox(width: 12),
             ])),
             const Spacer(),

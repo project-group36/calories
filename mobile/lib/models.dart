@@ -60,9 +60,14 @@ class Summary {
         walkingSteps = j['walking_steps'] ?? j['steps'],
         stepsKcal = _d(j['steps_kcal']),
         equivalentRunKm = _d(j['equivalent_run_km']),
+        equivalentCycleKm = _d(j['equivalent_cycle_km']),
+        equivalentSwimMin =
+            (j['equivalent_swim_min'] as Map?)?.map((k, v) => MapEntry(k as String, _d(v))) ?? const {},
         profileComplete = j['profile_complete'],
         entries = (j['entries'] as List).map((e) => Entry.fromJson(e)).toList();
   final double intake, burn, net, bmr, stepsKcal, equivalentRunKm;
+  final double equivalentCycleKm; // 換算成騎車要幾公里
+  final Map<String, double> equivalentSwimMin; // 換算成游泳各強度要幾分鐘
   final int steps; // 全天步數（含跑步）
   final int walkingSteps; // 不含跑步期間的步數，步數熱量依此計算
   final bool profileComplete;
@@ -146,6 +151,8 @@ class Recognition {
 class Activity {
   Activity.fromJson(Map<String, dynamic> j)
       : id = j['id'],
+        type = j['type'] ?? 'run',
+        intensity = j['intensity'],
         startedAt = _utc(j['started_at']),
         durationS = _d(j['duration_s']),
         distanceKm = _d(j['distance_km']),
@@ -155,7 +162,16 @@ class Activity {
             .map((seg) => (seg as List).map((p) => [for (final v in p as List) _d(v)]).toList())
             .toList();
   final int id;
+  final String type; // run | cycle | swim
+  final String? intensity; // 僅游泳：light | moderate | vigorous
   final DateTime startedAt;
   final double durationS, distanceKm, elevationGainM, kcal;
   final List<List<List<double>>> route; // 每段 [[lat, lng, t], ...]，t＝UNIX 秒（舊格式可能沒有）
+
+  bool get hasMap => type != 'swim'; // 跑步、騎車有地圖；游泳沒有
+
+  String get typeName => switch (type) { 'cycle' => '騎車', 'swim' => '游泳', _ => '跑步' };
+
+  static const intensityNames = {'light': '輕鬆', 'moderate': '中等', 'vigorous': '激烈'};
+  String? get intensityName => intensityNames[intensity];
 }

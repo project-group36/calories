@@ -191,14 +191,20 @@ class Api {
     }
   }
 
-  // ---------- 跑步 ----------
-  Future<Activity> startRun() async => Activity.fromJson(await _send('POST', '/activities'));
+  // ---------- 運動（跑步、騎車、游泳）----------
+  /// 開始一次運動。[type] 為 run／cycle／swim；游泳開始時就帶入 [intensity]。
+  Future<Activity> startActivity({String type = 'run', String? intensity}) async =>
+      Activity.fromJson(await _send('POST', '/activities', body: {'type': type, if (intensity != null) 'intensity': intensity}));
   Future<Activity> addPoints(int id, List<Map<String, dynamic>> points) async =>
       Activity.fromJson(await _send('POST', '/activities/$id/points', body: {'points': points}));
-  /// [durationS] 是碼表時間（已扣暫停），後端用它當運動時間；GPS 點的時間差在站著不動時會少算。
+  /// 跑步／騎車結束。[durationS] 是碼表時間（已扣暫停），後端用它當運動時間；GPS 點的時間差在站著不動時會少算。
   Future<Activity> finishRun(int id, List<Map<String, dynamic>> points, int stepsDuring, double durationS) async =>
       Activity.fromJson(await _send('POST', '/activities/$id/finish',
           body: {'points': points, 'steps_during': stepsDuring, 'duration_s': durationS}));
+  /// 游泳結束。[durationS] 碼表時間、[distanceM] 選填總距離（null 代表不填）。
+  Future<Activity> finishSwim(int id, double durationS, double? distanceM) async =>
+      Activity.fromJson(await _send('POST', '/activities/$id/finish',
+          body: {'duration_s': durationS, if (distanceM != null) 'distance_m': distanceM}));
   Future<List<Activity>> runs() async => (await _send('GET', '/activities') as List).map((e) => Activity.fromJson(e)).toList();
   Future<Activity> run(int id) async => Activity.fromJson(await _send('GET', '/activities/$id'));
 }

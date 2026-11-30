@@ -56,6 +56,16 @@ class DayTotals:
         return self.intake - self.burn
 
 
+def _activity_name(a: Activity) -> str:
+    """明細上的運動名稱：跑步／騎車顯示距離，游泳顯示距離或時間。"""
+    km = a.distance_m / 1000
+    if a.type == "cycle":
+        return f"騎車 {km:.2f} km"
+    if a.type == "swim":
+        return f"游泳 {a.distance_m:.0f} m" if a.distance_m > 0 else f"游泳 {a.duration_s / 60:.0f} 分鐘"
+    return f"跑步 {km:.2f} km"
+
+
 def profile_complete(user: User) -> bool:
     return all([user.gender, user.birthday, user.height_cm, user.weight_kg])
 
@@ -119,8 +129,8 @@ def compute_days(db: Session, user: User, start: date, end: date, now_utc: datet
             d.run_burn += a.kcal
             steps_during[local.date()] += a.steps_during
             d.entries.append(
-                Entry("run", a.id, f"跑步 {a.distance_m / 1000:.2f} km", -a.kcal, local, False, True,
-                      {"distance_m": a.distance_m, "duration_s": a.duration_s})
+                Entry("run", a.id, _activity_name(a), -a.kcal, local, False, True,
+                      {"distance_m": a.distance_m, "duration_s": a.duration_s, "activity_type": a.type})
             )
 
     step_rows = db.scalars(

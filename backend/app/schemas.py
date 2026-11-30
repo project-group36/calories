@@ -219,6 +219,8 @@ class SummaryOut(BaseModel):
     manual_burn: float
     run_burn: float
     equivalent_run_km: float
+    equivalent_cycle_km: float = 0  # 換算成騎車要幾公里
+    equivalent_swim_min: dict[str, float] = {}  # 換算成游泳各強度要幾分鐘：{light, moderate, vigorous}
     profile_complete: bool
     entries: list[EntryOut]
 
@@ -243,7 +245,17 @@ class HistoryOut(BaseModel):
     day_detail: SummaryOut | None = None
 
 
-# ---------- 跑步 ----------
+# ---------- 運動（跑步、騎車、游泳）----------
+SwimIntensity = Literal["light", "moderate", "vigorous"]
+
+
+class StartIn(BaseModel):
+    """開始一次運動。跑步、騎車走 GPS 流程；游泳開始時就選好強度。"""
+
+    type: Literal["run", "cycle", "swim"] = "run"
+    intensity: SwimIntensity | None = None  # 僅游泳
+
+
 class PointIn(BaseModel):
     lat: float = Field(ge=-90, le=90)
     lng: float = Field(ge=-180, le=180)
@@ -261,6 +273,8 @@ class FinishIn(BaseModel):
     points: list[PointIn] = Field(default_factory=list, max_length=2000)
     # App 碼表時間（秒，已扣掉暫停）。沒給就用 GPS 點的時間差
     duration_s: float | None = Field(default=None, ge=0, le=86400)
+    # 僅游泳：結束時選填的總距離（公尺）；沒填就假設整段都在游
+    distance_m: float | None = Field(default=None, ge=0, le=100000)
 
 
 class ActivityOut(BaseModel):
@@ -273,4 +287,5 @@ class ActivityOut(BaseModel):
     distance_km: float
     elevation_gain_m: float
     kcal: float
+    intensity: str | None = None  # 僅游泳
     route: list[list[list[float]]] = []

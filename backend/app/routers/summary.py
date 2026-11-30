@@ -69,6 +69,8 @@ def summary_out(user: User, d: DayTotals) -> SummaryOut:
         manual_burn=r.manual_burn,
         run_burn=r.run_burn,
         equivalent_run_km=round(calc.equivalent_run_km(r.net, weight), 1),
+        equivalent_cycle_km=round(calc.equivalent_cycle_km(r.net, weight), 1),
+        equivalent_swim_min={k: round(calc.equivalent_swim_minutes(r.net, weight, k)) for k in calc.SWIM_MET},
         profile_complete=profile_complete(user),
         entries=[
             EntryOut(kind=e.kind, id=e.id, name=e.name, kcal=round(e.kcal), time=e.time,

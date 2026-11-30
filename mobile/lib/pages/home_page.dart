@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
@@ -24,6 +25,9 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Summary? _summary;
   Object? _error;
+  // 「還要運動多少才消耗完」目前選的運動種類與游泳強度
+  String _eqType = 'run'; // run | cycle | swim
+  String _swimIntensity = 'moderate';
   StreamSubscription<int>? _stepsSub;
   Timer? _stepsDebounce;
   bool _tourChecked = false;
@@ -247,17 +251,23 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             ]),
             if (s.equivalentRunKm > 0) ...[
               const SizedBox(height: 10),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                decoration: BoxDecoration(color: Colors.white.withValues(alpha: .75), borderRadius: BorderRadius.circular(12)),
-                child: Row(children: [
-                  const Icon(Icons.directions_run, size: 16),
-                  const SizedBox(width: 6),
-                  const Text('約要跑步 '),
-                  Text('${s.equivalentRunKm.toStringAsFixed(1)} km',
-                      style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.limeInk)),
-                  const Text(' 才消耗完'),
-                ]),
+              // 點一下可選運動種類（跑步／騎車／游泳）
+              Material(
+                color: Colors.white.withValues(alpha: .75),
+                borderRadius: BorderRadius.circular(12),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () => _pickEquivalent(s),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    child: Row(children: [
+                      Icon(_eqIcon(_eqType), size: 16),
+                      const SizedBox(width: 6),
+                      Expanded(child: _eqText(s)),
+                      const Icon(Icons.unfold_more, size: 18, color: AppColors.muted),
+                    ]),
+                  ),
+                ),
               ),
             ],
           ]),
@@ -310,6 +320,55 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         ]),
       ];
 
+  IconData _eqIcon(String type) => switch (type) {
+        'cycle' => Icons.directions_bike,
+        'swim' => Icons.pool,
+        _ => Icons.directions_run,
+      };
+
+  /// 「約要跑步 X km 才消耗完」那行文字，依目前選的運動顯示。
+  Widget _eqText(Summary s) {
+    const bold = TextStyle(fontWeight: FontWeight.w700, color: AppColors.limeInk);
+    switch (_eqType) {
+      case 'cycle':
+        return Text.rich(TextSpan(children: [
+          const TextSpan(text: '約要騎車 '),
+          TextSpan(text: '${s.equivalentCycleKm.toStringAsFixed(1)} km', style: bold),
+          const TextSpan(text: ' 才消耗完'),
+        ]));
+      case 'swim':
+        final min = (s.equivalentSwimMin[_swimIntensity] ?? 0).round();
+        return Text.rich(TextSpan(children: [
+          TextSpan(text: '約要游泳（${Activity.intensityNames[_swimIntensity]}）'),
+          TextSpan(text: '$min 分鐘', style: bold),
+          const TextSpan(text: ' 才消耗完'),
+        ]));
+      default:
+        return Text.rich(TextSpan(children: [
+          const TextSpan(text: '約要跑步 '),
+          TextSpan(text: '${s.equivalentRunKm.toStringAsFixed(1)} km', style: bold),
+          const TextSpan(text: ' 才消耗完'),
+        ]));
+    }
+  }
+
+  Future<void> _pickEquivalent(Summary s) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _EquivalentSheet(
+        summary: s,
+        onPick: (type, intensity) {
+          setState(() {
+            _eqType = type;
+            if (intensity != null) _swimIntensity = intensity;
+          });
+          Navigator.of(context).pop();
+        },
+      ),
+    );
+  }
+
   Widget _side(String value, String label, Color color, CrossAxisAlignment align) => SizedBox(
         width: 72,
         child: Column(crossAxisAlignment: align, children: [
@@ -326,5 +385,92 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           Text(value, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: color)),
           Text(sub, style: const TextStyle(fontSize: 11, color: AppColors.muted)),
         ]),
+      );
+}
+
+/// 選擇要用哪種運動換算的半透明選單（毛玻璃，仿 iOS 長按選單）。
+/// 第一層：跑步／騎車／游泳；點游泳進第二層選強度。
+class _EquivalentSheet extends StatefulWidget {
+  const _EquivalentSheet({required this.summary, required this.onPick});
+  final Summary summary;
+  final void Function(String type, String? intensity) onPick; // intensity 僅游泳
+
+  @override
+  State<_EquivalentSheet> createState() => _EquivalentSheetState();
+}
+
+class _EquivalentSheetState extends State<_EquivalentSheet> {
+  bool _swimLayer = false; // false：選運動；true：選游泳強度
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.summary;
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(22),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24), // 毛玻璃
+            child: Container(
+              color: Colors.white.withValues(alpha: .82),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                _header(),
+                const Divider(height: 1, color: AppColors.line),
+                if (!_swimLayer) ...[
+                  _option(Icons.directions_run, '跑步', '約 ${s.equivalentRunKm.toStringAsFixed(1)} km',
+                      onTap: () => widget.onPick('run', null)),
+                  const Divider(height: 1, color: AppColors.line),
+                  _option(Icons.directions_bike, '騎車', '約 ${s.equivalentCycleKm.toStringAsFixed(1)} km',
+                      onTap: () => widget.onPick('cycle', null)),
+                  const Divider(height: 1, color: AppColors.line),
+                  _option(Icons.pool, '游泳', '選強度', trailing: Icons.chevron_right,
+                      onTap: () => setState(() => _swimLayer = true)),
+                ] else
+                  for (final k in const ['light', 'moderate', 'vigorous']) ...[
+                    _option(Icons.pool, Activity.intensityNames[k]!,
+                        '約 ${(s.equivalentSwimMin[k] ?? 0).round()} 分鐘',
+                        onTap: () => widget.onPick('swim', k)),
+                    if (k != 'vigorous') const Divider(height: 1, color: AppColors.line),
+                  ],
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _header() => Padding(
+        padding: const EdgeInsets.fromLTRB(8, 10, 16, 10),
+        child: Row(children: [
+          if (_swimLayer)
+            IconButton(onPressed: () => setState(() => _swimLayer = false), icon: const Icon(Icons.arrow_back, size: 20))
+          else
+            const SizedBox(width: 12),
+          Expanded(
+            child: Text(_swimLayer ? '游泳強度' : '換算成哪種運動？',
+                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+          ),
+        ]),
+      );
+
+  Widget _option(IconData icon, String label, String value, {IconData? trailing, required VoidCallback onTap}) =>
+      InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Row(children: [
+            Icon(icon, size: 22, color: AppColors.ink),
+            const SizedBox(width: 14),
+            Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+            const Spacer(),
+            Text(value, style: const TextStyle(color: AppColors.muted)),
+            if (trailing != null) ...[
+              const SizedBox(width: 4),
+              Icon(trailing, size: 20, color: AppColors.muted),
+            ],
+          ]),
+        ),
       );
 }
