@@ -12,11 +12,11 @@ String signedKcal(num v) => v.round() > 0
     : v.round() < 0
         ? '−${v.abs().round()}'
         : '0';
-Color kcalColor(num v) => v.round() > 0
-    ? AppColors.limeInk
+Color kcalColor(num v, [AppPalette colors = AppPalette.light]) => v.round() > 0
+    ? colors.limeInk
     : v.round() < 0
-        ? AppColors.red
-        : AppColors.muted;
+        ? colors.red
+        : colors.muted;
 
 String hhmm(DateTime t) {
   final h = t.hour, m = t.minute.toString().padLeft(2, '0');
@@ -34,13 +34,13 @@ void showError(BuildContext context, Object e) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
 
 class AppCard extends StatelessWidget {
-  const AppCard({super.key, required this.child, this.padding = const EdgeInsets.all(14), this.color = AppColors.card});
+  const AppCard({super.key, required this.child, this.padding = const EdgeInsets.all(14), this.color});
   final Widget child;
   final EdgeInsets padding;
-  final Color color;
+  final Color? color;
   @override
   Widget build(BuildContext context) =>
-      Container(padding: padding, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(18)), child: child);
+      Container(padding: padding, decoration: BoxDecoration(color: color ?? context.appColors.card, borderRadius: BorderRadius.circular(18)), child: child);
 }
 
 class IconTile extends StatelessWidget {
@@ -53,10 +53,10 @@ class IconTile extends StatelessWidget {
         width: size,
         height: size,
         decoration: BoxDecoration(
-          color: positive ? AppColors.limeSoft : AppColors.redSoft,
+          color: positive ? context.appColors.limeSoft : context.appColors.redSoft,
           borderRadius: BorderRadius.circular(size * 0.3),
         ),
-        child: Icon(icon, size: size * 0.55, color: positive ? AppColors.limeInk : AppColors.red),
+        child: Icon(icon, size: size * 0.55, color: positive ? context.appColors.limeInk : context.appColors.red),
       );
 }
 
@@ -78,7 +78,7 @@ class EntryTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tile = Material(
-      color: AppColors.card,
+      color: context.appColors.card,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
@@ -91,7 +91,7 @@ class EntryTile extends StatelessWidget {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(entry.name, style: const TextStyle(fontWeight: FontWeight.w600), maxLines: 2, overflow: TextOverflow.ellipsis),
-                Text(entry.subtitle ?? hhmm(entry.time), style: const TextStyle(fontSize: 11, color: AppColors.muted)),
+                Text(entry.subtitle ?? hhmm(entry.time), style: TextStyle(fontSize: 11, color: context.appColors.muted)),
               ]),
             ),
             KcalText(entry.kcal),
@@ -133,7 +133,7 @@ class KcalText extends StatelessWidget {
           TextSpan(text: signedKcal(kcal), style: TextStyle(fontSize: size, fontWeight: FontWeight.w700)),
           TextSpan(text: ' kcal', style: TextStyle(fontSize: size * 0.72, fontWeight: FontWeight.w500)),
         ]),
-        style: TextStyle(color: kcalColor(kcal), fontFeatures: const [FontFeature.tabularFigures()]),
+        style: TextStyle(color: kcalColor(kcal, context.appColors), fontFeatures: const [FontFeature.tabularFigures()]),
       );
 }
 
@@ -146,7 +146,7 @@ class Segmented extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(3),
-        decoration: BoxDecoration(color: AppColors.soft, borderRadius: BorderRadius.circular(999)),
+        decoration: BoxDecoration(color: context.appColors.soft, borderRadius: BorderRadius.circular(999)),
         child: Row(children: [
           for (var i = 0; i < labels.length; i++)
             Expanded(
@@ -156,12 +156,12 @@ class Segmented extends StatelessWidget {
                   duration: const Duration(milliseconds: 180),
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   decoration: BoxDecoration(
-                    color: i == index ? AppColors.ink : Colors.transparent,
+                    color: i == index ? context.appColors.ink : Colors.transparent,
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(labels[i],
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontWeight: FontWeight.w600, color: i == index ? Colors.white : AppColors.muted)),
+                      style: TextStyle(fontWeight: FontWeight.w600, color: i == index ? context.appColors.onInk : context.appColors.muted)),
                 ),
               ),
             ),
@@ -176,8 +176,8 @@ class NumberPad extends StatelessWidget {
   final VoidCallback onOk;
   final Widget leftKey;
 
-  Widget _key(String label, {Color? bg, Widget? child, VoidCallback? onTap}) => Material(
-        color: bg ?? AppColors.card,
+  Widget _key(BuildContext context, String label, {Color? bg, Widget? child, VoidCallback? onTap}) => Material(
+        color: bg ?? context.appColors.card,
         borderRadius: BorderRadius.circular(14),
         child: InkWell(
           borderRadius: BorderRadius.circular(14),
@@ -198,26 +198,26 @@ class NumberPad extends StatelessWidget {
         Expanded(
           flex: 3,
           child: Column(children: [
-            row([_key('7'), _key('8'), _key('9')]),
+            row([_key(context, '7'), _key(context, '8'), _key(context, '9')]),
             const SizedBox(height: gap),
-            row([_key('4'), _key('5'), _key('6')]),
+            row([_key(context, '4'), _key(context, '5'), _key(context, '6')]),
             const SizedBox(height: gap),
-            row([_key('1'), _key('2'), _key('3')]),
+            row([_key(context, '1'), _key(context, '2'), _key(context, '3')]),
             const SizedBox(height: gap),
-            row([leftKey, _key('0'), _key('.')]),
+            row([leftKey, _key(context, '0'), _key(context, '.')]),
           ]),
         ),
         const SizedBox(width: gap),
         Expanded(
           child: Column(children: [
-            Expanded(child: _key('del', bg: AppColors.soft, child: const Icon(Icons.backspace_outlined, size: 20))),
+            Expanded(child: _key(context, 'del', bg: context.appColors.soft, child: const Icon(Icons.backspace_outlined, size: 20))),
             const SizedBox(height: gap),
-            Expanded(child: _key('ac', bg: AppColors.soft, child: const Text('AC', style: TextStyle(fontWeight: FontWeight.w700)))),
+            Expanded(child: _key(context, 'ac', bg: context.appColors.soft, child: const Text('AC', style: TextStyle(fontWeight: FontWeight.w700)))),
             const SizedBox(height: gap),
             Expanded(
               flex: 2,
-              child: _key('ok', bg: AppColors.lime, onTap: onOk,
-                  child: const Text('OK', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
+              child: _key(context, 'ok', bg: AppColors.lime, onTap: onOk,
+                  child: const Text('OK', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.ink))),
             ),
           ]),
         ),
@@ -235,11 +235,11 @@ class BalanceRing extends StatelessWidget {
         width: 120,
         height: 120,
         child: CustomPaint(
-          painter: _RingPainter(intake, burn),
+          painter: _RingPainter(intake, burn, context.appColors),
           child: Center(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text(signedKcal(net), style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: kcalColor(net))),
-              const Text('淨熱量 kcal', style: TextStyle(fontSize: 10, color: AppColors.muted)),
+              Text(signedKcal(net), style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: kcalColor(net, context.appColors))),
+              Text('淨熱量 kcal', style: TextStyle(fontSize: 10, color: context.appColors.muted)),
             ]),
           ),
         ),
@@ -247,7 +247,8 @@ class BalanceRing extends StatelessWidget {
 }
 
 class _RingPainter extends CustomPainter {
-  _RingPainter(this.intake, this.burn);
+  _RingPainter(this.intake, this.burn, this.colors);
+  final AppPalette colors;
   final double intake, burn;
   @override
   void paint(Canvas canvas, Size size) {
@@ -258,7 +259,7 @@ class _RingPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 11
       ..strokeCap = StrokeCap.round;
-    canvas.drawArc(ring, 0, math.pi * 2, false, p(Colors.white));
+    canvas.drawArc(ring, 0, math.pi * 2, false, p(colors.card));
     final total = intake + burn;
     if (total <= 0) return;
     const gap = 0.12;
@@ -266,11 +267,11 @@ class _RingPainter extends CustomPainter {
     final sweepOut = math.max(0.0, math.pi * 2 * burn / total - gap);
     const start = -math.pi / 2;
     if (sweepIn > 0) canvas.drawArc(ring, start + gap / 2, sweepIn, false, p(AppColors.lime));
-    if (sweepOut > 0) canvas.drawArc(ring, start + gap / 2 + sweepIn + gap, sweepOut, false, p(AppColors.red));
+    if (sweepOut > 0) canvas.drawArc(ring, start + gap / 2 + sweepIn + gap, sweepOut, false, p(colors.red));
   }
 
   @override
-  bool shouldRepaint(_RingPainter old) => old.intake != intake || old.burn != burn;
+  bool shouldRepaint(_RingPainter old) => old.intake != intake || old.burn != burn || old.colors != colors;
 }
 
 class SectionLabel extends StatelessWidget {
@@ -278,7 +279,7 @@ class SectionLabel extends StatelessWidget {
   final String text;
   @override
   Widget build(BuildContext context) => Text(text,
-      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.muted, letterSpacing: .5));
+      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.appColors.muted, letterSpacing: .5));
 }
 
 /// 使用者頭像：有上傳就顯示照片，沒有就顯示名字最後一個字。
@@ -303,7 +304,7 @@ class UserAvatar extends StatelessWidget {
       initialData: Api.instance.cachedAvatar(p.avatarVersion), // 已下載過就不閃一下預設頭像
       builder: (context, snap) => snap.data == null
           ? fallback
-          : CircleAvatar(radius: radius, backgroundColor: AppColors.soft, backgroundImage: MemoryImage(snap.data!)),
+          : CircleAvatar(radius: radius, backgroundColor: context.appColors.soft, backgroundImage: MemoryImage(snap.data!)),
     );
   }
 }

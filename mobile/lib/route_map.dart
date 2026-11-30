@@ -1,8 +1,8 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
+
+import 'theme.dart';
 
 /// 跑步地圖：淺色底圖（內政部國土測繪中心「臺灣通用電子地圖」不含等高線版，免 API Key、中文地名），
 /// 路線依配速上色（紅＝慢、黃＝平均、綠＝快）、白色外框、每公里標示，綠點起點、紅點終點。
@@ -73,7 +73,7 @@ class RouteMap extends StatelessWidget {
             for (final s in drawn)
               Polyline(points: s, strokeWidth: width, color: mid, strokeCap: StrokeCap.round, strokeJoin: StrokeJoin.round),
         ]),
-        if (interactive) MarkerLayer(markers: _kmMarkers()),
+        if (interactive) MarkerLayer(markers: _kmMarkers(context.appColors)),
         MarkerLayer(markers: [
           if (showEnds && all.isNotEmpty) _dot(all.first, start),
           if (showEnds && all.length >= 2 && current == null) _dot(all.last, end),
@@ -162,7 +162,7 @@ class RouteMap extends StatelessWidget {
       HSVColor.lerp(HSVColor.fromColor(slow), HSVColor.fromColor(fast), x.clamp(0.0, 1.0))!.toColor();
 
   /// 每滿 1 公里放一個「N 公里」標籤（暫停分段之間不算距離，和後端一致）
-  List<Marker> _kmMarkers() {
+  List<Marker> _kmMarkers(AppPalette colors) {
     const dist = Distance();
     final out = <Marker>[];
     var total = 0.0;
@@ -174,7 +174,7 @@ class RouteMap extends StatelessWidget {
           final f = (next - total) / d;
           final p = LatLng(s[i - 1].latitude + (s[i].latitude - s[i - 1].latitude) * f,
               s[i - 1].longitude + (s[i].longitude - s[i - 1].longitude) * f);
-          out.add(_kmLabel(p, (next / 1000).round()));
+          out.add(_kmLabel(p, (next / 1000).round(), colors));
           next += 1000;
         }
         total += d;
@@ -183,7 +183,7 @@ class RouteMap extends StatelessWidget {
     return out;
   }
 
-  static Marker _kmLabel(LatLng p, int km) => Marker(
+  static Marker _kmLabel(LatLng p, int km, AppPalette colors) => Marker(
         point: p,
         width: 80,
         height: 28,
@@ -191,11 +191,11 @@ class RouteMap extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: colors.card,
               borderRadius: BorderRadius.circular(14),
               boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 4, offset: Offset(0, 1))],
             ),
-            child: Text('$km 公里', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.black87)),
+            child: Text('$km 公里', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: colors.ink)),
           ),
         ),
       );
@@ -222,12 +222,12 @@ class _PaceLegend extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.92),
+          color: context.appColors.card.withValues(alpha: 0.92),
           borderRadius: BorderRadius.circular(12),
           boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 4)],
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          const Text('慢', style: TextStyle(fontSize: 11, color: Colors.black54)),
+          Text('慢', style: TextStyle(fontSize: 11, color: context.appColors.muted)),
           const SizedBox(width: 6),
           Container(
             width: 64,
@@ -238,7 +238,7 @@ class _PaceLegend extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 6),
-          const Text('快', style: TextStyle(fontSize: 11, color: Colors.black54)),
+          Text('快', style: TextStyle(fontSize: 11, color: context.appColors.muted)),
         ]),
       );
 }

@@ -431,28 +431,28 @@ class _TourCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.fromLTRB(18, 16, 14, 12),
         decoration: BoxDecoration(
-          color: AppColors.card,
+          color: context.appColors.card,
           borderRadius: BorderRadius.circular(20),
           boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 18, offset: Offset(0, 6))],
         ),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(step.title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.ink)),
+          Text(step.title, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: context.appColors.ink)),
           const SizedBox(height: 6),
-          Text(step.body, style: const TextStyle(fontSize: 14, height: 1.45, color: AppColors.ink)),
+          Text(step.body, style: TextStyle(fontSize: 14, height: 1.45, color: context.appColors.ink)),
           if (step.tapTarget) ...[
             const SizedBox(height: 6),
-            const Row(children: [
-              Icon(Icons.touch_app_outlined, size: 16, color: AppColors.limeInk),
-              SizedBox(width: 4),
+            Row(children: [
+              Icon(Icons.touch_app_outlined, size: 16, color: context.appColors.limeInk),
+              const SizedBox(width: 4),
               Text('點亮起來的按鈕進去看看',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.limeInk)),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.appColors.limeInk)),
             ]),
           ],
           const SizedBox(height: 10),
           Row(children: [
             TextButton(
               onPressed: onSkip,
-              style: TextButton.styleFrom(foregroundColor: AppColors.muted),
+              style: TextButton.styleFrom(foregroundColor: context.appColors.muted),
               child: const Text('略過'),
             ),
             const Spacer(),

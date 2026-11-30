@@ -21,7 +21,7 @@ class RunListPage extends StatelessWidget {
             if (!snap.hasData) return const Center(child: CircularProgressIndicator());
             final runs = snap.data!;
             if (runs.isEmpty) {
-              return const Center(child: Text('還沒有跑步紀錄', style: TextStyle(color: AppColors.muted)));
+              return Center(child: Text('還沒有跑步紀錄', style: TextStyle(color: context.appColors.muted)));
             }
             return ListView.separated(
               padding: const EdgeInsets.all(16),
@@ -43,7 +43,7 @@ class _RunCard extends StatelessWidget {
     final t = a.startedAt;
     const weekdays = ['一', '二', '三', '四', '五', '六', '日'];
     return Material(
-      color: AppColors.card,
+      color: context.appColors.card,
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
@@ -58,7 +58,7 @@ class _RunCard extends StatelessWidget {
                   width: 48,
                   height: 48,
                   child: a.route.isEmpty
-                      ? Container(color: AppColors.soft)
+                      ? Container(color: context.appColors.soft)
                       : IgnorePointer(child: RouteMap(segments: toLatLng(a.route), times: toTimes(a.route), interactive: false, showEnds: false, fitPadding: 4)),
                 ),
               ),
@@ -66,16 +66,16 @@ class _RunCard extends StatelessWidget {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('${t.year}/${t.month}/${t.day}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                  Text('星期${weekdays[t.weekday - 1]} · ${hhmm(t)}', style: const TextStyle(fontSize: 11, color: AppColors.muted)),
+                  Text('星期${weekdays[t.weekday - 1]} · ${hhmm(t)}', style: TextStyle(fontSize: 11, color: context.appColors.muted)),
                 ]),
               ),
-              const Icon(Icons.chevron_right, color: AppColors.muted),
+              Icon(Icons.chevron_right, color: context.appColors.muted),
             ]),
-            const Divider(color: AppColors.line),
+            Divider(color: context.appColors.line),
             Row(children: [
-              _stat(a.distanceKm.toStringAsFixed(2), '公里'),
-              _stat('${a.kcal.round()}', '卡路里', color: AppColors.red),
-              _stat(duration(a.durationS), '時間'),
+              _stat(context, a.distanceKm.toStringAsFixed(2), '公里'),
+              _stat(context, '${a.kcal.round()}', '卡路里', color: context.appColors.red),
+              _stat(context, duration(a.durationS), '時間'),
             ]),
           ]),
         ),
@@ -83,10 +83,10 @@ class _RunCard extends StatelessWidget {
     );
   }
 
-  Widget _stat(String v, String label, {Color color = AppColors.ink}) => Expanded(
+  Widget _stat(BuildContext context, String v, String label, {Color? color}) => Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(v, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: color)),
-          Text(label, style: const TextStyle(fontSize: 11, color: AppColors.muted)),
+          Text(v, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: color ?? context.appColors.ink)),
+          Text(label, style: TextStyle(fontSize: 11, color: context.appColors.muted)),
         ]),
       );
 }

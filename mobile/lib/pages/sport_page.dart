@@ -38,7 +38,7 @@ class _SportPageState extends State<SportPage> {
           const SizedBox(height: 16),
           Material(
             key: _kRun,
-            color: AppColors.card,
+            color: context.appColors.card,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
               side: const BorderSide(color: AppColors.lime, width: 2),
@@ -69,8 +69,8 @@ class _SportPageState extends State<SportPage> {
             ),
           ),
           const SizedBox(height: 12),
-          const Text('消耗熱量依距離、速度與坡度計算。坡度來自內政部 20 公尺數值地形資料。',
-              style: TextStyle(fontSize: 12, color: AppColors.muted)),
+          Text('消耗熱量依距離、速度與坡度計算。坡度來自內政部 20 公尺數值地形資料。',
+              style: TextStyle(fontSize: 12, color: context.appColors.muted)),
         ]),
       );
 }

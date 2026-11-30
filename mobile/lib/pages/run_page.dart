@@ -323,43 +323,43 @@ class _RunPageState extends State<RunPage> {
             _pill(TextButton(
               key: _kRecords,
               onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RunListPage())),
-              child: const Text('運動紀錄', style: TextStyle(color: AppColors.ink)),
+              child: Text('運動紀錄', style: TextStyle(color: context.appColors.ink)),
             )),
           ]),
         ),
       );
 
   Widget _pill(Widget child) =>
-      Container(decoration: BoxDecoration(color: Colors.white.withValues(alpha: .92), borderRadius: BorderRadius.circular(999)), child: child);
+      Container(decoration: BoxDecoration(color: context.appColors.card.withValues(alpha: .92), borderRadius: BorderRadius.circular(999)), child: child);
 
   Widget _livePanel() => Container(
         padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 12, 20, 14),
-        decoration: const BoxDecoration(
-          color: AppColors.ground,
-          borderRadius: BorderRadius.vertical(bottom: Radius.circular(26)),
-          boxShadow: [BoxShadow(blurRadius: 18, color: Color(0x33000000))],
+        decoration: BoxDecoration(
+          color: context.appColors.ground,
+          borderRadius: const BorderRadius.vertical(bottom: Radius.circular(26)),
+          boxShadow: const [BoxShadow(blurRadius: 18, color: Color(0x33000000))],
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
           Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
             Text(_km.toStringAsFixed(2), style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w800)),
             const Text(' km', style: TextStyle(fontWeight: FontWeight.w600)),
             const Spacer(),
-            Text('${_kcal.round()}', style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w800, color: AppColors.red)),
-            const Text(' kcal', style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.red)),
+            Text('${_kcal.round()}', style: TextStyle(fontSize: 38, fontWeight: FontWeight.w800, color: context.appColors.red)),
+            Text(' kcal', style: TextStyle(fontWeight: FontWeight.w600, color: context.appColors.red)),
           ]),
           Row(children: [
             Text(duration(_clock.elapsed.inMilliseconds / 1000),
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.muted)),
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: context.appColors.muted)),
             if (_state == _RunState.paused) ...[
               const SizedBox(width: 10),
-              const Text('已暫停', style: TextStyle(color: AppColors.red, fontWeight: FontWeight.w700)),
+              Text('已暫停', style: TextStyle(color: context.appColors.red, fontWeight: FontWeight.w700)),
             ],
             if (_gpsLost) ...[
               const SizedBox(width: 10),
-              const Text('定位中斷', style: TextStyle(color: AppColors.red, fontWeight: FontWeight.w700)),
+              Text('定位中斷', style: TextStyle(color: context.appColors.red, fontWeight: FontWeight.w700)),
             ],
           ]),
-          const Text('距離與熱量每 10 秒更新', style: TextStyle(fontSize: 11, color: AppColors.muted)),
+          Text('距離與熱量每 10 秒更新', style: TextStyle(fontSize: 11, color: context.appColors.muted)),
         ]),
       );
 
@@ -384,7 +384,7 @@ class _RunPageState extends State<RunPage> {
       );
 
   Widget _controls() => Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-        _round(Colors.white, Icon(_state == _RunState.running ? Icons.pause : Icons.play_arrow, size: 30), _togglePause),
+        _round(context.appColors.card, Icon(_state == _RunState.running ? Icons.pause : Icons.play_arrow, size: 30), _togglePause),
         const SizedBox(width: 28),
         _round(AppColors.red,
             _busy

@@ -52,7 +52,8 @@ class Entry {
 
 class Summary {
   Summary.fromJson(Map<String, dynamic> j)
-      : intake = _d(j['intake']),
+      : date = j['date'] as String?,
+        intake = _d(j['intake']),
         burn = _d(j['burn']),
         net = _d(j['net']),
         bmr = _d(j['bmr']),
@@ -62,6 +63,7 @@ class Summary {
         equivalentRunKm = _d(j['equivalent_run_km']),
         profileComplete = j['profile_complete'],
         entries = (j['entries'] as List).map((e) => Entry.fromJson(e)).toList();
+  final String? date; // 後端的台北日期 YYYY-MM-DD
   final double intake, burn, net, bmr, stepsKcal, equivalentRunKm;
   final int steps; // 全天步數（含跑步）
   final int walkingSteps; // 不含跑步期間的步數，步數熱量依此計算

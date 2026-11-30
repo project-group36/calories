@@ -1038,7 +1038,7 @@ void main() {
         expect(find.text('選擇運動'), findsNothing);
         expect(find.text('運動結果'), findsNothing);
 
-        // 設定 → 帳號設定頁 → 個人資料頁 → 公式頁 → 登出
+        // 設定 → 帳號設定頁 → 個人資料頁 → 公式頁 → 每日熱量提醒 → 登出
         expect(find.text('設定'), findsOneWidget);
         await tester.tapAt(tester.getCenter(find.byIcon(Icons.settings_outlined)));
         await tester.pumpAndSettle();
@@ -1051,6 +1051,9 @@ void main() {
           expect(find.text(title), findsWidgets, reason: title);
           await next(tester);
         }
+        expect(find.text('每日熱量提醒'), findsWidgets);
+        expect(find.textContaining('每天顯示一次當日淨熱量'), findsOneWidget);
+        await next(tester);
         expect(find.text('登出目前的帳號。介紹到這裡，開始使用吧！'), findsOneWidget);
         await tapText(tester, '開始使用');
 
@@ -1059,6 +1062,7 @@ void main() {
         expect(find.text('下一步'), findsNothing);
         expect(find.text('波霸奶茶'), findsNothing); // 拍照頁的範例沒有被存進明細
         expect((await SharedPreferences.getInstance()).getBool('onboarding_done_v1_1'), isTrue);
+        expect((await SharedPreferences.getInstance()).getKeys().any((key) => key.startsWith('dailyReminder.')), isFalse);
 
         await launch(tester); // 重開 App
         expect(find.text('歡迎使用 Calories App'), findsNothing);
