@@ -5,6 +5,7 @@ import os
 os.environ.setdefault("PASSWORD_ITERATIONS", "1000")  # 測試時加快密碼雜湊
 os.environ.setdefault("ELEVATION_FALLBACK", "none")
 os.environ.setdefault("DEM_PATH", "__no_dem__.npz")
+os.environ.setdefault("TAIWAN_DEM_DIR", "__no_taiwan_dem__")  # 其他測試不依賴地形資料
 
 from datetime import date, datetime  # noqa: E402
 

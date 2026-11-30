@@ -1,11 +1,16 @@
-"""高度查詢。
+"""高度查詢，依序嘗試：
 
-優先使用內政部 20m DTM（由 tools/dem/build_campus_dem.py 裁出清大、交大範圍，存成 .npz）；
-沒有 DTM 檔或座標不在範圍內時，改用 Open-Meteo Elevation API；都不能用時回傳 None（坡度當 0）。
+1. 全台 20m DTM 圖塊（tools/dem/build_taiwan_dem.py 產生，backend/data/taiwan_dem/）：臺灣本島。
+2. 校園 20m DTM（tools/dem/build_campus_dem.py 產生，backend/data/campus_dem.npz）：沒有全台圖塊時的備援。
+3. Open-Meteo Elevation API（約 90m）：上面都沒有的地方，例如國外。
+都查不到時回傳 None（坡度當 0）。DTM 來源：內政部，政府資料開放授權條款－第1版。
 """
 from __future__ import annotations
 
 import logging
+import json
+import threading
+from collections import OrderedDict
 from functools import lru_cache
 from pathlib import Path
 from typing import Protocol
@@ -55,6 +60,75 @@ class DemGrid:
             return None
         top = q[0, 0] * (1 - dc) + q[0, 1] * dc
         bottom = q[1, 0] * (1 - dc) + q[1, 1] * dc
+        return float(top * (1 - dr) + bottom * dr)
+
+    def lookup(self, coords: list[tuple[float, float]]) -> list[float | None]:
+        return [self.height_at_xy(*wgs84_to_twd97(lat, lng)) for lat, lng in coords]
+
+
+TILE_NODATA = -32768  # 全台圖塊裡「海面／無資料」的值（int16 最小值）
+
+
+def encode_tile(meters: np.ndarray) -> np.ndarray:
+    """int16 高度（公尺）→ 每列和前一格的差（int16，溢位就讓它繞回）。地形平滑，差值多半很小，壓縮後小很多。"""
+    with np.errstate(over="ignore"):
+        return np.diff(meters.astype(np.int16), axis=1, prepend=np.int16(0)).astype(np.int16)
+
+
+def decode_tile(deltas: np.ndarray) -> np.ndarray:
+    """encode_tile 的反運算，回傳 float32 高度（無資料為 NaN）。int16 累加同樣會繞回，所以結果和原值完全相同。"""
+    meters = np.cumsum(deltas, axis=1, dtype=np.int16)
+    out = meters.astype(np.float32)
+    out[meters == TILE_NODATA] = np.nan
+    return out
+
+
+class TiledDem:
+    """全台 DTM：切成 500×500 格的圖塊，用到哪塊才讀哪塊，最近用過的留在記憶體（每塊約 1 MB）。"""
+
+    def __init__(self, folder: Path, cache_tiles: int = 24):
+        meta = json.loads((folder / "index.json").read_text(encoding="utf-8"))
+        self.folder = folder
+        self.x0, self.y0, self.cell = float(meta["x0"]), float(meta["y0"]), float(meta["cell"])
+        self.tile, self.rows, self.cols = int(meta["tile"]), int(meta["rows"]), int(meta["cols"])
+        self.available = {(r, c) for r, c in meta["tiles"]}
+        self._cache: OrderedDict[tuple[int, int], np.ndarray] = OrderedDict()
+        self._cache_tiles = cache_tiles
+        self._lock = threading.Lock()  # API 同時處理多個請求，快取要上鎖
+
+    def _tile(self, tr: int, tc: int) -> np.ndarray | None:
+        key = (tr, tc)
+        if key not in self.available:
+            return None  # 整塊都是海，沒有輸出
+        with self._lock:
+            if key in self._cache:
+                self._cache.move_to_end(key)
+                return self._cache[key]
+            with np.load(self.folder / f"r{tr}_c{tc}.npz") as f:
+                data = decode_tile(f["d"])
+            self._cache[key] = data
+            if len(self._cache) > self._cache_tiles:
+                self._cache.popitem(last=False)
+            return data
+
+    def cell_value(self, row: int, col: int) -> float:
+        """全圖第 row 列、第 col 行那一格的高度；範圍外或無資料是 NaN。"""
+        if not (0 <= row < self.rows and 0 <= col < self.cols):
+            return float("nan")
+        data = self._tile(row // self.tile, col // self.tile)
+        return float("nan") if data is None else float(data[row % self.tile, col % self.tile])
+
+    def height_at_xy(self, x: float, y: float) -> float | None:
+        """雙線性插值（四個角可能分屬不同圖塊）。範圍外或附近有無資料格時回傳 None。"""
+        col_f = (x - self.x0) / self.cell
+        row_f = (self.y0 - y) / self.cell
+        c0, r0 = int(np.floor(col_f)), int(np.floor(row_f))
+        q = [[self.cell_value(r0 + i, c0 + j) for j in (0, 1)] for i in (0, 1)]
+        if any(np.isnan(v) for row in q for v in row):
+            return None
+        dc, dr = col_f - c0, row_f - r0
+        top = q[0][0] * (1 - dc) + q[0][1] * dc
+        bottom = q[1][0] * (1 - dc) + q[1][1] * dc
         return float(top * (1 - dr) + bottom * dr)
 
     def lookup(self, coords: list[tuple[float, float]]) -> list[float | None]:
@@ -115,6 +189,10 @@ class ChainProvider:
 @lru_cache(maxsize=1)
 def default_provider() -> ElevationProvider:
     providers: list[ElevationProvider] = []
+    if (settings.taiwan_dem_dir / "index.json").exists():
+        providers.append(TiledDem(settings.taiwan_dem_dir))
+    else:
+        log.warning("Taiwan DEM tiles not found at %s", settings.taiwan_dem_dir)
     if settings.dem_path.exists():
         providers.append(DemGrid.load(settings.dem_path))
     else:

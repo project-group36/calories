@@ -44,6 +44,7 @@ class Settings:
     gemini_model: str = field(default_factory=lambda: os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"))
     gemini_fallback_model: str = field(default_factory=lambda: os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.1-flash-lite"))
     dem_path: Path = field(default_factory=lambda: Path(os.getenv("DEM_PATH", str(BACKEND_DIR / "data" / "campus_dem.npz"))))
+    taiwan_dem_dir: Path = field(default_factory=lambda: Path(os.getenv("TAIWAN_DEM_DIR", str(BACKEND_DIR / "data" / "taiwan_dem"))))
     elevation_fallback: str = field(default_factory=lambda: os.getenv("ELEVATION_FALLBACK", "open-meteo"))
     password_iterations: int = field(default_factory=lambda: int(os.getenv("PASSWORD_ITERATIONS", "390000")))
     timezone: ZoneInfo = field(default_factory=lambda: ZoneInfo("Asia/Taipei"))

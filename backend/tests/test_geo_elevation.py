@@ -82,3 +82,64 @@ def test_chain_provider_falls_back_only_for_missing_points():
     assert chain.lookup([(1, 1), (-1, 1)]) == [10.0, None]
     assert second.calls == [[(-1, 1)]]
     assert NullProvider().lookup([(1, 1)]) == [None]
+
+
+# ── 全台 DTM 圖塊 ──
+from app.services.elevation import TILE_NODATA, TiledDem, decode_tile, encode_tile  # noqa: E402
+
+
+def test_tile_encoding_round_trips_including_nodata_and_extremes():
+    m = np.array([[TILE_NODATA, 3952, -5, TILE_NODATA], [0, 1, TILE_NODATA, 32767]], dtype=np.int16)
+    out = decode_tile(encode_tile(m))
+    assert np.isnan(out[0, 0]) and np.isnan(out[0, 3]) and np.isnan(out[1, 2])
+    assert out[0, 1] == 3952 and out[0, 2] == -5 and out[1, 1] == 1 and out[1, 3] == 32767
+
+
+def _write_tiles(folder, plane, tile, missing=()):
+    """把一張高度圖切成 tile×tile 的圖塊寫進 folder（missing 裡的圖塊當成整塊是海，不輸出）。"""
+    import json
+
+    rows, cols = plane.shape
+    tiles = []
+    for tr in range(0, rows // tile):
+        for tc in range(0, cols // tile):
+            if (tr, tc) in missing:
+                continue
+            block = plane[tr * tile:(tr + 1) * tile, tc * tile:(tc + 1) * tile].astype(np.int16)
+            np.savez_compressed(folder / f"r{tr}_c{tc}.npz", d=encode_tile(block))
+            tiles.append([tr, tc])
+    x0, y0 = wgs84_to_twd97(*NTHU)
+    (folder / "index.json").write_text(json.dumps(
+        {"x0": x0, "y0": y0, "cell": 20.0, "tile": tile, "rows": rows, "cols": cols, "tiles": tiles}))
+    return x0, y0
+
+
+def test_tiled_dem_interpolates_across_tile_borders(tmp_path):
+    rows = cols = 6
+    plane = np.add.outer(10 * np.arange(rows), np.arange(cols))  # 高度 = 10×列 + 行
+    x0, y0 = _write_tiles(tmp_path, plane, tile=3)
+    dem = TiledDem(tmp_path, cache_tiles=2)
+    # 第 2.5 列、第 2.5 行：四個角分屬四個圖塊
+    assert dem.height_at_xy(x0 + 2.5 * 20, y0 - 2.5 * 20) == pytest.approx(27.5)
+    assert dem.cell_value(4, 5) == 45
+    assert dem.height_at_xy(x0 - 1, y0) is None  # 範圍外
+
+
+def test_tiled_dem_missing_tile_is_none(tmp_path):
+    plane = np.full((6, 6), 100)
+    x0, y0 = _write_tiles(tmp_path, plane, tile=3, missing={(1, 1)})
+    dem = TiledDem(tmp_path)
+    assert dem.height_at_xy(x0 + 20, y0 - 20) == pytest.approx(100)
+    assert dem.height_at_xy(x0 + 4 * 20, y0 - 4 * 20) is None  # 落在缺的圖塊（海）
+
+
+def test_real_taiwan_tiles_match_campus_grid():
+    from app.config import BACKEND_DIR
+
+    data = BACKEND_DIR / "data"  # 直接用 repo 裡的檔案（conftest 為了其他測試把設定指到不存在的路徑）
+    if not (data / "taiwan_dem" / "index.json").exists() or not (data / "campus_dem.npz").exists():
+        pytest.skip("沒有全台圖塊或校園 DTM 檔")
+    tw, campus = TiledDem(data / "taiwan_dem"), DemGrid.load(data / "campus_dem.npz")
+    for p in (NTHU, NYCU, (24.7880, 120.9905)):
+        assert tw.lookup([p])[0] == pytest.approx(campus.lookup([p])[0], abs=0.6)  # 只差四捨五入到 1 m
+    assert tw.lookup([(24.5, 119.9)]) == [None]  # 台灣海峽

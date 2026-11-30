@@ -30,9 +30,16 @@ copy .env.example .env          # 填入 GEMINI_API_KEY、JWT_SECRET
 
 ## 坡度資料（內政部 20m DTM）
 
-1. 政府資料開放平臺下載最新年版「全臺灣 20 公尺網格數值地形模型 DTM」，放在 `tools/dem/raw/`（不進 git）。
-2. `backend\.venv\Scripts\python tools\dem\build_campus_dem.py tools\dem\raw\檔名.tif`
-3. 產生 `backend/data/campus_dem.npz`。沒有這個檔時，後端自動改用 Open-Meteo 高度 API。
+後端依序查：全台 20m 圖塊（`backend/data/taiwan_dem/`，已在 git，約 60 MB、432 塊）→ 校園 20m 檔（`backend/data/campus_dem.npz`）→ Open-Meteo 高度 API（約 90m，國外等沒有資料的地方）。
+
+資料來源：內政部「2025年版全臺灣20公尺網格數值地形模型DTM資料」（[data.gov.tw/dataset/176927](https://data.gov.tw/dataset/176927)），政府資料開放授權條款－第1版。
+
+重新產生全台圖塊（例如有新年版時）：
+1. 下載「不分幅_台灣20MDEM」zip，解壓到 `tools/dem/raw/`（不進 git）。
+2. `backend\.venv\Scripts\pip install tifffile`（只有這個工具需要）
+3. `backend\.venv\Scripts\python tools\dem\build_taiwan_dem.py tools\dem\raw\taiwan_2025\DEM_tawiwan_V2025.tif`
+
+校園檔由 `tools\dem\build_campus_dem.py` 產生，用法見該檔說明。
 
 ## App
 
