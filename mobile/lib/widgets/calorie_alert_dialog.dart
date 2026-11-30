@@ -20,18 +20,31 @@ class CalorieAlertDialog extends StatelessWidget {
     return AlertDialog(
       backgroundColor: AppColors.card,
       scrollable: true,
-      icon: Icon(
-        surplus ? Icons.trending_up_rounded : Icons.trending_down_rounded,
-        color: AppColors.ink,
+      icon: CircleAvatar(
+        radius: 24,
+        backgroundColor: AppColors.limeSoft,
+        child: Icon(
+          surplus ? Icons.trending_up_rounded : Icons.trending_down_rounded,
+          color: AppColors.limeInk,
+        ),
       ),
       title: Text(surplus ? '今日熱量收支為盈餘' : '今日熱量收支為赤字'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            '淨熱量 ${signedKcal(netKcal)} kcal',
-            style: Theme.of(context).textTheme.titleMedium,
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: AppColors.ground,
+              border: Border.all(color: AppColors.limeSoft),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(
+              '淨熱量 ${signedKcal(netKcal)} kcal',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
           ),
           const SizedBox(height: 8),
           const Text('這是截至目前的估算。你可以回首頁看看今天的飲食和活動是否已記完整。'),
