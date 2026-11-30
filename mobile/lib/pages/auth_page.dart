@@ -19,6 +19,7 @@ class _AuthPageState extends State<AuthPage> {
   final _username = TextEditingController();
   final _password = TextEditingController();
   bool _busy = false;
+  bool _showPassword = false; // 點眼睛切換密碼明碼顯示
 
   Future<void> _submit() async {
     setState(() => _busy = true);
@@ -65,7 +66,7 @@ class _AuthPageState extends State<AuthPage> {
           ],
           _field('帳號', _username, hint: register ? '1–30 字元，英文、數字、. 和 _（不分大小寫）' : null),
           const SizedBox(height: 12),
-          _field('密碼', _password, obscure: true, hint: register ? '8–64 碼，需同時有英文和數字' : null),
+          _field('密碼', _password, isPassword: true, hint: register ? '8–64 碼，需同時有英文和數字' : null),
           const SizedBox(height: 28),
           FilledButton(
             onPressed: _busy ? null : _submit,
@@ -78,12 +79,27 @@ class _AuthPageState extends State<AuthPage> {
     );
   }
 
-  Widget _field(String label, TextEditingController c, {bool obscure = false, String? hint}) => Column(
+  Widget _field(String label, TextEditingController c, {bool isPassword = false, String? hint}) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.muted)),
           const SizedBox(height: 4),
-          TextField(controller: c, obscureText: obscure, autocorrect: false, enableSuggestions: !obscure),
+          TextField(
+            controller: c,
+            // 密碼預設遮起來；點眼睛才顯示明碼
+            obscureText: isPassword && !_showPassword,
+            autocorrect: false,
+            enableSuggestions: !isPassword,
+            decoration: isPassword
+                ? InputDecoration(
+                    suffixIcon: IconButton(
+                      icon: Icon(_showPassword ? Icons.visibility_off : Icons.visibility, color: AppColors.muted),
+                      tooltip: _showPassword ? '隱藏密碼' : '顯示密碼',
+                      onPressed: () => setState(() => _showPassword = !_showPassword),
+                    ),
+                  )
+                : null,
+          ),
           if (hint != null) ...[
             const SizedBox(height: 4),
             Text(hint, style: const TextStyle(fontSize: 11, color: AppColors.muted)),
