@@ -48,7 +48,7 @@ class _SportPageState extends State<SportPage> {
           _tile(
             icon: Icons.directions_bike,
             title: '騎車',
-            subtitle: 'GPS 記錄路線，依速度與坡度計算',
+            subtitle: 'GPS 記錄路線，全台都有坡度修正',
             open: () => const RunPage(type: 'cycle'),
           ),
           const SizedBox(height: 12),
@@ -59,7 +59,7 @@ class _SportPageState extends State<SportPage> {
             open: () => const SwimPage(),
           ),
           const SizedBox(height: 12),
-          const Text('跑步、騎車依距離、速度與坡度計算；坡度來自內政部 20 公尺數值地形資料。游泳依強度與距離計算。',
+          const Text('跑步、騎車依距離、速度與坡度計算；坡度來自內政部 20 公尺數值地形，全台皆可。游泳依強度與距離計算。',
               style: TextStyle(fontSize: 12, color: AppColors.muted)),
         ]),
       );
