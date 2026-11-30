@@ -60,9 +60,14 @@ class Summary {
         walkingSteps = j['walking_steps'] ?? j['steps'],
         stepsKcal = _d(j['steps_kcal']),
         equivalentRunKm = _d(j['equivalent_run_km']),
+        equivalentCycleKm = _d(j['equivalent_cycle_km']),
+        equivalentSwimMin =
+            (j['equivalent_swim_min'] as Map?)?.map((k, v) => MapEntry(k as String, _d(v))) ?? const {},
         profileComplete = j['profile_complete'],
         entries = (j['entries'] as List).map((e) => Entry.fromJson(e)).toList();
   final double intake, burn, net, bmr, stepsKcal, equivalentRunKm;
+  final double equivalentCycleKm; // 換算成騎車要幾公里
+  final Map<String, double> equivalentSwimMin; // 換算成游泳各強度要幾分鐘
   final int steps; // 全天步數（含跑步）
   final int walkingSteps; // 不含跑步期間的步數，步數熱量依此計算
   final bool profileComplete;

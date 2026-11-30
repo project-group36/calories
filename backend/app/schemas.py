@@ -219,6 +219,8 @@ class SummaryOut(BaseModel):
     manual_burn: float
     run_burn: float
     equivalent_run_km: float
+    equivalent_cycle_km: float = 0  # 換算成騎車要幾公里
+    equivalent_swim_min: dict[str, float] = {}  # 換算成游泳各強度要幾分鐘：{light, moderate, vigorous}
     profile_complete: bool
     entries: list[EntryOut]
 

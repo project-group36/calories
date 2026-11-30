@@ -144,6 +144,28 @@ def swim_kcal(intensity: str, distance_m: float, elapsed_s: float, weight_kg: fl
     return met * weight_kg * (active_min / 60)
 
 
+# ---------- 首頁「還要運動多少才消耗完」----------
+# 淨熱量為正（攝取 > 消耗）時，換算成各種運動大約要做多少。淨熱量 ≤ 0 一律回傳 0。
+CYCLE_REFERENCE_SPEED_KMH = 20.0  # 平地一般騎乘速度，對應 MET 8.0
+
+
+def equivalent_cycle_km(net_kcal: float, weight_kg: float) -> float:
+    """大約要騎幾公里（以平地一般速度估）。"""
+    if net_kcal <= 0 or weight_kg <= 0:
+        return 0.0
+    met = cycling_met(CYCLE_REFERENCE_SPEED_KMH * 1000 / 60)
+    kcal_per_km = met * weight_kg / CYCLE_REFERENCE_SPEED_KMH  # MET×體重=每小時；除以時速=每公里
+    return net_kcal / kcal_per_km
+
+
+def equivalent_swim_minutes(net_kcal: float, weight_kg: float, intensity: str) -> float:
+    """某強度下，大約要游幾分鐘。"""
+    if net_kcal <= 0 or weight_kg <= 0:
+        return 0.0
+    met = SWIM_MET.get(intensity, SWIM_MET["moderate"])
+    return net_kcal / (met * weight_kg) * 60
+
+
 SWEETNESS_RATIO = {"無糖": 0.0, "微糖": 0.3, "半糖": 0.5, "少糖": 0.7, "全糖": 1.0}
 
 
