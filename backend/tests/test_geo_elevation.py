@@ -20,7 +20,11 @@ def test_hsinchu_is_in_expected_twd97_range():
     assert 2_740_000 < y < 2_746_000
 
 
-@pytest.mark.parametrize("point", [NTHU, NYCU, (25.0330, 121.5654), (22.0, 120.8)])
+# 本島四極：富貴角、鵝鑾鼻、三貂角、國聖港燈塔
+TAIWAN_EXTREMES = [(25.2972, 121.5380), (21.9020, 120.8520), (25.0084, 121.9990), (23.1010, 120.0350)]
+
+
+@pytest.mark.parametrize("point", [NTHU, NYCU, (25.0330, 121.5654), (22.0, 120.8), *TAIWAN_EXTREMES])
 def test_round_trip_is_sub_centimetre(point):
     lat, lng = twd97_to_wgs84(*wgs84_to_twd97(*point))
     assert haversine_m(lat, lng, *point) < 0.01

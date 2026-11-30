@@ -1,7 +1,8 @@
 """座標轉換：WGS84（手機 GPS 經緯度）⇄ TWD97 TM2 二度分帶（EPSG:3826，內政部 DTM 使用的座標）。
 
 TWD97 使用 GRS80 橢球，中央經線 121°E，尺度比 0.9999，東偏 250,000 m。
-公式為標準橫麥卡托（Transverse Mercator）級數展開，校園範圍內誤差遠小於 1 公尺。
+公式為標準橫麥卡托（Transverse Mercator）級數展開。實測臺灣本島四極（富貴角、鵝鑾鼻、三貂角、國聖港）
+來回轉換誤差都小於 0.1 mm，全台使用沒有問題（見 tests/test_geo_elevation.py）。
 """
 from __future__ import annotations
 

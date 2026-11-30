@@ -41,6 +41,11 @@ copy .env.example .env          # 填入 GEMINI_API_KEY、JWT_SECRET
 
 校園檔由 `tools\dem\build_campus_dem.py` 產生，用法見該檔說明。
 
+檢查與實測：
+- [tools/dem/ELEVATION_CHECK.md](tools/dem/ELEVATION_CHECK.md)：全台 DTM 和 Open-Meteo 在 5 條校內外路線、5 座山頂的比較（由 `tools\dem\compare_elevation.py --report` 產生）。
+- [tools/dem/FIELD_TEST.md](tools/dem/FIELD_TEST.md)：拿手機到校外實測的步驟與記錄表。
+- 校外測試路線在 `tools/test_routes/`（台北、台中、高雄），由 `tools\test_routes\make_route.py` 沿 OpenStreetMap 道路產生，可在模擬器播放，或用 `tools\gps_simulator.py` 比較熱量。
+
 ## App
 
 見 [mobile/ANDROID_SETUP.md](mobile/ANDROID_SETUP.md)。只支援 Android。

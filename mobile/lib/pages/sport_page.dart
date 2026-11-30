@@ -52,7 +52,7 @@ class _SportPageState extends State<SportPage> {
                 child: const Icon(Icons.directions_run, size: 28, color: AppColors.ink),
               ),
               title: const Text('跑步', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-              subtitle: const Text('GPS 記錄路線，含校園坡度修正'),
+              subtitle: const Text('GPS 記錄路線，全台都有坡度修正'),
               trailing: const Icon(Icons.chevron_right),
               // 不直接 pushReplacement 跑步頁：那樣開這頁的人（首頁）會在跑步「開始前」就以為回來了而提早刷新，
               // 跑完回首頁看不到這次跑步。改成疊上跑步頁，跑完時跑步頁把結果交回來，
