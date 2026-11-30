@@ -82,38 +82,38 @@ class _Body extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('${a.typeName}・${t.year}/${t.month}/${t.day}（${weekdays[t.weekday - 1]}）${hhmm(t)} 開始',
-            style: const TextStyle(color: AppColors.muted)),
-        const Divider(color: AppColors.line),
+            style: TextStyle(color: context.appColors.muted)),
+        Divider(color: context.appColors.line),
         Column(key: statsKey, crossAxisAlignment: CrossAxisAlignment.start, children: [
           // 游泳有填距離就以公尺為主，沒填就以時間為主；跑步、騎車以公里為主
           if (swim && a.distanceKm <= 0) ...[
             Text(duration(a.durationS),
                 style: const TextStyle(fontSize: 56, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic, height: 1)),
-            const Text('時間', style: TextStyle(color: AppColors.muted)),
+            Text('時間', style: TextStyle(color: context.appColors.muted)),
           ] else if (swim) ...[
             Text('${(a.distanceKm * 1000).round()}',
                 style: const TextStyle(fontSize: 60, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic, height: 1)),
-            const Text('公尺', style: TextStyle(color: AppColors.muted)),
+            Text('公尺', style: TextStyle(color: context.appColors.muted)),
           ] else ...[
             Text(a.distanceKm.toStringAsFixed(2),
                 style: const TextStyle(fontSize: 60, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic, height: 1)),
-            const Text('公里', style: TextStyle(color: AppColors.muted)),
+            Text('公里', style: TextStyle(color: context.appColors.muted)),
           ],
           const SizedBox(height: 12),
           Row(children: [
-            _stat(duration(a.durationS), '時間'),
-            _stat('${a.kcal.round()}', '卡路里', color: AppColors.red),
+            _stat(context, duration(a.durationS), '時間'),
+            _stat(context, '${a.kcal.round()}', '卡路里', color: context.appColors.red),
             if (swim)
-              _stat(a.intensityName ?? '—', '強度')
+              _stat(context, a.intensityName ?? '—', '強度')
             else
-              _stat('${a.elevationGainM.round()} m', '累計爬升'),
+              _stat(context, '${a.elevationGainM.round()} m', '累計爬升'),
           ]),
         ]),
         const SizedBox(height: 14),
         if (swim)
-          const Padding(
-            padding: EdgeInsets.only(top: 6),
-            child: Text('游泳依強度與距離估算；沒有 GPS 地圖。', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text('游泳依強度與距離估算；沒有 GPS 地圖。', style: TextStyle(fontSize: 12, color: context.appColors.muted)),
           )
         else
           Expanded(
@@ -122,9 +122,9 @@ class _Body extends StatelessWidget {
               borderRadius: BorderRadius.circular(18),
               child: a.route.isEmpty
                   ? Container(
-                      color: AppColors.soft,
+                      color: context.appColors.soft,
                       alignment: Alignment.center,
-                      child: const Text('這次沒有記錄到有效的 GPS 路線', style: TextStyle(color: AppColors.muted)),
+                      child: Text('這次沒有記錄到有效的 GPS 路線', style: TextStyle(color: context.appColors.muted)),
                     )
                   : RouteMap(segments: toLatLng(a.route), times: toTimes(a.route)),
             ),
@@ -133,10 +133,10 @@ class _Body extends StatelessWidget {
     );
   }
 
-  Widget _stat(String value, String label, {Color color = AppColors.ink}) => Expanded(
+  Widget _stat(BuildContext context, String value, String label, {Color? color}) => Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(value, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: color)),
-          Text(label, style: const TextStyle(fontSize: 11, color: AppColors.muted)),
+          Text(value, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: color ?? context.appColors.ink)),
+          Text(label, style: TextStyle(fontSize: 11, color: context.appColors.muted)),
         ]),
       );
 }

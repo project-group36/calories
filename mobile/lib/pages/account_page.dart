@@ -59,8 +59,8 @@ class _AccountPageState extends State<AccountPage> {
               onTap: () => Navigator.pop(context, 'camera')),
           if (_me?.avatarVersion != null)
             ListTile(
-              leading: const Icon(Icons.delete_outline, color: AppColors.red),
-              title: const Text('移除頭像', style: TextStyle(color: AppColors.red)),
+              leading: Icon(Icons.delete_outline, color: context.appColors.red),
+              title: Text('移除頭像', style: TextStyle(color: context.appColors.red)),
               onTap: () => Navigator.pop(context, 'remove'),
             ),
           const SizedBox(height: 8),
@@ -125,11 +125,11 @@ class _AccountPageState extends State<AccountPage> {
                         child: Container(
                           padding: const EdgeInsets.all(7),
                           decoration: BoxDecoration(
-                            color: AppColors.ink,
+                            color: context.appColors.ink,
                             shape: BoxShape.circle,
-                            border: Border.all(color: AppColors.ground, width: 3),
+                            border: Border.all(color: context.appColors.ground, width: 3),
                           ),
-                          child: const Icon(Icons.photo_camera, size: 16, color: Colors.white),
+                          child: Icon(Icons.photo_camera, size: 16, color: context.appColors.onInk),
                         ),
                       ),
                     ]),
@@ -137,10 +137,10 @@ class _AccountPageState extends State<AccountPage> {
                 ),
               ),
               const SizedBox(height: 8),
-              const Text('點頭像可變更頭像', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: AppColors.muted)),
+              Text('點頭像可變更頭像', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: context.appColors.muted)),
               const SizedBox(height: 12),
               Text(me.displayName, textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-              Text('@${me.username}', textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted)),
+              Text('@${me.username}', textAlign: TextAlign.center, style: TextStyle(color: context.appColors.muted)),
               const SizedBox(height: 24),
               AppCard(
                 key: _kRows,
@@ -150,7 +150,7 @@ class _AccountPageState extends State<AccountPage> {
                   type: MaterialType.transparency,
                   child: Column(children: [
                     _row(Icons.alternate_email, '帳號', me.username, () => _open(UsernameEditPage(current: me.username))),
-                    const Divider(height: 1, indent: 60, color: AppColors.line),
+                    Divider(height: 1, indent: 60, color: context.appColors.line),
                     _row(Icons.lock_outline, '密碼', '••••••••', () => _open(const PasswordEditPage())),
                   ]),
                 ),
@@ -165,10 +165,10 @@ class _AccountPageState extends State<AccountPage> {
         trailing: Row(mainAxisSize: MainAxisSize.min, children: [
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 160),
-            child: Text(value, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted)),
+            child: Text(value, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.appColors.muted)),
           ),
           const SizedBox(width: 4),
-          const Icon(Icons.chevron_right, color: AppColors.muted),
+          Icon(Icons.chevron_right, color: context.appColors.muted),
         ]),
         onTap: onTap,
       );
@@ -243,9 +243,9 @@ class _UsernameEditPageState extends State<UsernameEditPage> {
           ),
         ),
         const SizedBox(height: 8),
-        const Text('1–30 個字元，可用英文、數字、句點（.）和底線（_），不分大小寫；不能以句點開頭或結尾，也不能連續兩個句點。'
+        Text('1–30 個字元，可用英文、數字、句點（.）和底線（_），不分大小寫；不能以句點開頭或結尾，也不能連續兩個句點。'
             '改完之後請用新帳號登入。',
-            style: TextStyle(fontSize: 12, color: AppColors.muted)),
+            style: TextStyle(fontSize: 12, color: context.appColors.muted)),
         const SizedBox(height: 24),
         FilledButton(
           onPressed: canSave ? _save : null,
@@ -320,9 +320,9 @@ class _PasswordEditPageState extends State<PasswordEditPage> {
                 padding: const EdgeInsets.symmetric(vertical: 3),
                 child: Row(children: [
                   Icon(r.value ? Icons.check_circle : Icons.radio_button_unchecked,
-                      size: 18, color: r.value ? AppColors.limeInk : AppColors.muted),
+                      size: 18, color: r.value ? context.appColors.limeInk : context.appColors.muted),
                   const SizedBox(width: 8),
-                  Text(r.key, style: TextStyle(color: r.value ? AppColors.ink : AppColors.muted)),
+                  Text(r.key, style: TextStyle(color: r.value ? context.appColors.ink : context.appColors.muted)),
                 ]),
               ),
           ]),
@@ -351,7 +351,7 @@ class _PasswordEditPageState extends State<PasswordEditPage> {
           errorText: error,
           // 點眼睛切換三個密碼欄位的明碼顯示（共用同一個開關）
           suffixIcon: IconButton(
-            icon: Icon(_show ? Icons.visibility_off : Icons.visibility, color: AppColors.muted),
+            icon: Icon(_show ? Icons.visibility_off : Icons.visibility, color: context.appColors.muted),
             tooltip: _show ? '隱藏密碼' : '顯示密碼',
             onPressed: () => setState(() => _show = !_show),
           ),

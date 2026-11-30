@@ -141,7 +141,7 @@ class _EntryPageState extends State<EntryPage> {
                     width: i == _tab ? 16 : 6,
                     height: 6,
                     decoration: BoxDecoration(
-                      color: i == _tab ? AppColors.ink : const Color(0xFFCFD5C6),
+                      color: i == _tab ? context.appColors.ink : context.appColors.line,
                       borderRadius: BorderRadius.circular(4),
                     ),
                   ),
@@ -155,12 +155,12 @@ class _EntryPageState extends State<EntryPage> {
 
   Widget _leftKey() {
     if (_tab == 0) {
-      return _roundKey(AppColors.ink, const Icon(Icons.photo_camera_outlined, color: Colors.white), () async {
+      return _roundKey(context.appColors.ink, Icon(Icons.photo_camera_outlined, color: context.appColors.onInk), () async {
         await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RecognizePage()));
         _load();
       });
     }
-    return _roundKey(AppColors.redSoft, const Icon(Icons.directions_run, color: AppColors.red, semanticLabel: '去運動'),
+    return _roundKey(context.appColors.redSoft, Icon(Icons.directions_run, color: context.appColors.red, semanticLabel: '去運動'),
         () async {
       await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SportPage()));
       _load();
@@ -175,14 +175,14 @@ class _EntryPageState extends State<EntryPage> {
 
   Widget _inputRow() {
     final sign = _tab == 0 ? '+' : '−';
-    final color = _tab == 0 ? AppColors.limeInk : AppColors.red;
+    final color = _tab == 0 ? context.appColors.limeInk : context.appColors.red;
     return Container(
       key: _kInput,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
-        color: AppColors.card,
+        color: context.appColors.card,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _editing == null ? const Color(0xFFCBD3BE) : AppColors.lime, width: 1.5),
+        border: Border.all(color: _editing == null ? context.appColors.line : AppColors.lime, width: 1.5),
       ),
       child: Row(children: [
         Icon(_editing == null ? Icons.add : Icons.edit, color: color, size: 20),
@@ -229,9 +229,9 @@ class _EntryPageState extends State<EntryPage> {
           ),
         ),
       if (food && entries.isEmpty)
-        const Padding(
-          padding: EdgeInsets.only(top: 24),
-          child: Text('今天還沒有攝取紀錄', textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted)),
+        Padding(
+          padding: const EdgeInsets.only(top: 24),
+          child: Text('今天還沒有攝取紀錄', textAlign: TextAlign.center, style: TextStyle(color: context.appColors.muted)),
         ),
     ]);
   }
@@ -246,7 +246,7 @@ class _EntryPageState extends State<EntryPage> {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(name, style: const TextStyle(fontWeight: FontWeight.w600)),
-                Text(sub, style: const TextStyle(fontSize: 11, color: AppColors.muted)),
+                Text(sub, style: TextStyle(fontSize: 11, color: context.appColors.muted)),
               ]),
             ),
             KcalText(kcal),

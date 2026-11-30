@@ -102,9 +102,9 @@ class _ProfilePageState extends State<ProfilePage> {
       appBar: AppBar(title: const Text('個人資料'), automaticallyImplyLeading: !widget.firstTime),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         if (widget.firstTime)
-          const Padding(
-            padding: EdgeInsets.only(bottom: 12),
-            child: Text('先填個人資料，才能計算你每天的基礎代謝。', style: TextStyle(color: AppColors.muted)),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text('先填個人資料，才能計算你每天的基礎代謝。', style: TextStyle(color: context.appColors.muted)),
           ),
         AppCard(
           key: _kForm,
@@ -135,8 +135,8 @@ class _ProfilePageState extends State<ProfilePage> {
           Expanded(child: _stat('基礎代謝', p?.bmr?.round().toString() ?? '—', 'kcal／天')),
         ]),
         const SizedBox(height: 12),
-        const Text('年齡由生日自動換算。基礎代謝用 Mifflin-St Jeor 公式計算，可在「詳細資訊」查看。',
-            style: TextStyle(fontSize: 12, color: AppColors.muted)),
+        Text('年齡由生日自動換算。基礎代謝用 Mifflin-St Jeor 公式計算，可在「詳細資訊」查看。',
+            style: TextStyle(fontSize: 12, color: context.appColors.muted)),
         const SizedBox(height: 24),
         FilledButton(key: _kSave, onPressed: _busy ? null : _save, child: const Text('完成')),
       ]),
@@ -144,10 +144,10 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Widget _row(String label, Widget field, {bool last = false}) => Container(
-        decoration: BoxDecoration(border: last ? null : const Border(bottom: BorderSide(color: AppColors.line))),
+        decoration: BoxDecoration(border: last ? null : Border(bottom: BorderSide(color: context.appColors.line))),
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(children: [
-          Text(label, style: const TextStyle(color: AppColors.muted)),
+          Text(label, style: TextStyle(color: context.appColors.muted)),
           const Spacer(),
           field,
         ]),
@@ -171,9 +171,9 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Widget _stat(String label, String value, String sub) => AppCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(label, style: const TextStyle(fontSize: 11, color: AppColors.muted)),
+          Text(label, style: TextStyle(fontSize: 11, color: context.appColors.muted)),
           Text(value, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-          Text(sub, style: const TextStyle(fontSize: 11, color: AppColors.limeInk, fontWeight: FontWeight.w600)),
+          Text(sub, style: TextStyle(fontSize: 11, color: context.appColors.limeInk, fontWeight: FontWeight.w600)),
         ]),
       );
 }

@@ -144,7 +144,7 @@ class _RecognizePageState extends State<RecognizePage> {
     return Scaffold(
       appBar: AppBar(title: const Text('辨識結果')),
       body: img == null && !widget.tour
-          ? const Center(child: Text('開啟相機中…', style: TextStyle(color: AppColors.muted)))
+          ? Center(child: Text('開啟相機中…', style: TextStyle(color: context.appColors.muted)))
           : ListView(padding: const EdgeInsets.all(16), children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(20),
@@ -152,33 +152,33 @@ class _RecognizePageState extends State<RecognizePage> {
                   aspectRatio: 4 / 3,
                   child: img == null
                       ? Container(
-                          color: AppColors.soft,
-                          child: const Icon(Icons.local_drink_outlined, size: 56, color: AppColors.muted),
+                          color: context.appColors.soft,
+                          child: Icon(Icons.local_drink_outlined, size: 56, color: context.appColors.muted),
                         )
                       : Image.memory(img, fit: BoxFit.cover),
                 ),
               ),
               const SizedBox(height: 14),
               if (_busy && _items.isNotEmpty)
-                const Padding(
-                  padding: EdgeInsets.only(bottom: 10),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
                   child: Row(children: [
-                    SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
-                    SizedBox(width: 10),
-                    Text('AI 重新評估中，完成前不能修改', style: TextStyle(color: AppColors.muted)),
+                    const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+                    const SizedBox(width: 10),
+                    Text('AI 重新評估中，完成前不能修改', style: TextStyle(color: context.appColors.muted)),
                   ]),
                 ),
               if (_busy && _items.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(24),
+                Padding(
+                  padding: const EdgeInsets.all(24),
                   child: Column(children: [
-                    CircularProgressIndicator(),
-                    SizedBox(height: 12),
-                    Text('AI 辨識中，約需 3–10 秒', style: TextStyle(color: AppColors.muted)),
+                    const CircularProgressIndicator(),
+                    const SizedBox(height: 12),
+                    Text('AI 辨識中，約需 3–10 秒', style: TextStyle(color: context.appColors.muted)),
                   ]),
                 ),
               if (_message != null)
-                AppCard(color: AppColors.redSoft, child: Text(_message!, style: const TextStyle(color: AppColors.red))),
+                AppCard(color: context.appColors.redSoft, child: Text(_message!, style: TextStyle(color: context.appColors.red))),
               for (final i in _items) ..._itemCard(i),
               if (_items.isNotEmpty) ...[
                 _field('備註', _note, hint: '例：去皮、不要醬'),
@@ -221,7 +221,7 @@ class _RecognizePageState extends State<RecognizePage> {
             ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(color: AppColors.limeSoft, borderRadius: BorderRadius.circular(14)),
+              decoration: BoxDecoration(color: context.appColors.limeSoft, borderRadius: BorderRadius.circular(14)),
               child: Row(children: [
                 const Text('總熱量', style: TextStyle(fontWeight: FontWeight.w700)),
                 Expanded(
@@ -257,7 +257,7 @@ class _RecognizePageState extends State<RecognizePage> {
   Widget _chips(String label, List<String> options, String? value, ValueChanged<String?> onChanged) => Padding(
         padding: const EdgeInsets.only(top: 4),
         child: Row(children: [
-          SizedBox(width: 40, child: Text(label, style: const TextStyle(color: AppColors.muted))),
+          SizedBox(width: 40, child: Text(label, style: TextStyle(color: context.appColors.muted))),
           Expanded(
             // AI 評估中：整排變灰、完全不接受點擊
             child: IgnorePointer(
@@ -269,10 +269,10 @@ class _RecognizePageState extends State<RecognizePage> {
                     selected: value == o,
                     visualDensity: VisualDensity.compact,
                     showCheckmark: !_busy,
-                    labelStyle: _busy ? const TextStyle(color: Color(0xFFB4B8AC)) : null,
-                    disabledColor: AppColors.soft,
-                    selectedColor: _busy ? const Color(0xFFDCDFD6) : null,
-                    side: _busy ? const BorderSide(color: Color(0xFFDCDFD6)) : null,
+                    labelStyle: _busy ? TextStyle(color: context.appColors.muted) : null,
+                    disabledColor: context.appColors.soft,
+                    selectedColor: _busy ? context.appColors.soft : null,
+                    side: _busy ? BorderSide(color: context.appColors.line) : null,
                     onSelected: _busy ? null : (sel) => onChanged(sel ? o : null),
                   ),
               ]),

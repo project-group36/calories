@@ -111,8 +111,8 @@ class _SwimPageState extends State<SwimPage> {
           return AlertDialog(
             title: const Text('這次游了多遠？'),
             content: Column(mainAxisSize: MainAxisSize.min, children: [
-              const Text('請輸入總距離，休息時間不會算進去，熱量才準確。\n不確定可以按「取消」回去繼續游。',
-                  style: TextStyle(fontSize: 13, color: AppColors.muted)),
+              Text('請輸入總距離，休息時間不會算進去，熱量才準確。\n不確定可以按「取消」回去繼續游。',
+                  style: TextStyle(fontSize: 13, color: context.appColors.muted)),
               const SizedBox(height: 12),
               TextField(
                 controller: controller,
@@ -157,8 +157,8 @@ class _SwimPageState extends State<SwimPage> {
   Widget _idleView() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('選擇強度', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
         const SizedBox(height: 4),
-        const Text('游泳沒有 GPS，強度用來估計消耗；游完可以再輸入總距離讓結果更準。',
-            style: TextStyle(fontSize: 12, color: AppColors.muted)),
+        Text('游泳沒有 GPS，強度用來估計消耗；游完可以再輸入總距離讓結果更準。',
+            style: TextStyle(fontSize: 12, color: context.appColors.muted)),
         const SizedBox(height: 16),
         for (final e in const [
           ('light', '輕鬆', '慢慢游、換氣多'),
@@ -168,16 +168,16 @@ class _SwimPageState extends State<SwimPage> {
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: Material(
-              color: _intensity == e.$1 ? AppColors.limeSoft : AppColors.card,
+              color: _intensity == e.$1 ? context.appColors.limeSoft : context.appColors.card,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
-                side: BorderSide(color: _intensity == e.$1 ? AppColors.lime : AppColors.line, width: 2),
+                side: BorderSide(color: _intensity == e.$1 ? AppColors.lime : context.appColors.line, width: 2),
               ),
               child: ListTile(
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                 title: Text(e.$2, style: const TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: Text(e.$3),
-                trailing: _intensity == e.$1 ? const Icon(Icons.check_circle, color: AppColors.ink) : null,
+                trailing: _intensity == e.$1 ? Icon(Icons.check_circle, color: context.appColors.ink) : null,
                 onTap: () => setState(() => _intensity = e.$1),
               ),
             ),
@@ -201,21 +201,21 @@ class _SwimPageState extends State<SwimPage> {
 
   Widget _liveView() => Column(children: [
         const SizedBox(height: 24),
-        Text(Activity.intensityNames[_intensity]!, style: const TextStyle(fontSize: 16, color: AppColors.muted)),
+        Text(Activity.intensityNames[_intensity]!, style: TextStyle(fontSize: 16, color: context.appColors.muted)),
         const SizedBox(height: 8),
         Text(duration(_elapsedS), style: const TextStyle(fontSize: 56, fontWeight: FontWeight.w900)),
-        const Text('時間', style: TextStyle(color: AppColors.muted)),
+        Text('時間', style: TextStyle(color: context.appColors.muted)),
         const SizedBox(height: 24),
         Text('${_liveKcal.round()}',
-            style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w800, color: AppColors.red)),
-        const Text('kcal（估計，完成後依距離修正）', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+            style: TextStyle(fontSize: 40, fontWeight: FontWeight.w800, color: context.appColors.red)),
+        Text('kcal（估計，完成後依距離修正）', style: TextStyle(fontSize: 12, color: context.appColors.muted)),
         if (_state == _SwimState.paused) ...[
           const SizedBox(height: 8),
-          const Text('已暫停', style: TextStyle(color: AppColors.red, fontWeight: FontWeight.w700)),
+          Text('已暫停', style: TextStyle(color: context.appColors.red, fontWeight: FontWeight.w700)),
         ],
         const Spacer(),
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          _round(Colors.white, Icon(_state == _SwimState.running ? Icons.pause : Icons.play_arrow, size: 30), _togglePause),
+          _round(context.appColors.card, Icon(_state == _SwimState.running ? Icons.pause : Icons.play_arrow, size: 30), _togglePause),
           const SizedBox(width: 28),
           _round(AppColors.red,
               _busy

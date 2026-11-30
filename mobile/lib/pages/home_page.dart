@@ -181,8 +181,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             key: _kCamera,
             heroTag: 'home-camera',
             tooltip: '拍照辨識',
-            backgroundColor: AppColors.ink,
-            foregroundColor: Colors.white,
+            backgroundColor: context.appColors.ink,
+            foregroundColor: context.appColors.onInk,
             shape: const CircleBorder(),
             onPressed: () => _open(const RecognizePage()),
             child: const Icon(Icons.photo_camera_outlined),
@@ -201,8 +201,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             key: _kSport,
             heroTag: 'home-sport',
             tooltip: '去運動',
-            backgroundColor: AppColors.redSoft,
-            foregroundColor: AppColors.red,
+            backgroundColor: context.appColors.redSoft,
+            foregroundColor: context.appColors.red,
             shape: const CircleBorder(),
             onPressed: () => _open(const SportPage()),
             child: const Icon(Icons.directions_run),
@@ -216,19 +216,19 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             Row(children: [
               Expanded(
                 child: Text('${now.month} 月 ${now.day} 日 星期${weekdays[now.weekday - 1]}',
-                    style: const TextStyle(color: AppColors.muted)),
+                    style: TextStyle(color: context.appColors.muted)),
               ),
               IconButton.outlined(
                 key: _kSettings,
                 onPressed: () => _open(const SettingsPage()),
                 icon: const Icon(Icons.settings_outlined),
-                style: IconButton.styleFrom(backgroundColor: AppColors.card, side: const BorderSide(color: AppColors.line)),
+                style: IconButton.styleFrom(backgroundColor: context.appColors.card, side: BorderSide(color: context.appColors.line)),
               ),
             ]),
             const Text('今日熱量收支', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
             const SizedBox(height: 12),
             if (_error != null && s == null)
-              AppCard(child: Text('$_error', style: const TextStyle(color: AppColors.red)))
+              AppCard(child: Text('$_error', style: TextStyle(color: context.appColors.red)))
             else if (s == null)
               const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
             else
@@ -242,18 +242,18 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   List<Widget> _content(Summary s) => [
         AppCard(
           key: _kRing,
-          color: AppColors.limeSoft,
+          color: context.appColors.limeSoft,
           child: Column(children: [
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              _side('${s.intake.round()}', '攝取 kcal', AppColors.limeInk, CrossAxisAlignment.start),
+              _side('${s.intake.round()}', '攝取 kcal', context.appColors.limeInk, CrossAxisAlignment.start),
               BalanceRing(intake: s.intake, burn: s.burn, net: s.net),
-              _side('${s.burn.round()}', '消耗 kcal', AppColors.red, CrossAxisAlignment.end),
+              _side('${s.burn.round()}', '消耗 kcal', context.appColors.red, CrossAxisAlignment.end),
             ]),
             if (s.equivalentRunKm > 0) ...[
               const SizedBox(height: 10),
               // 點一下可選運動種類（跑步／騎車／游泳）
               Material(
-                color: Colors.white.withValues(alpha: .75),
+                color: context.appColors.card.withValues(alpha: .75),
                 borderRadius: BorderRadius.circular(12),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(12),
@@ -264,7 +264,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                       Icon(_eqIcon(_eqType), size: 16),
                       const SizedBox(width: 6),
                       Expanded(child: _eqText(s)),
-                      const Icon(Icons.unfold_more, size: 18, color: AppColors.muted),
+                      Icon(Icons.unfold_more, size: 18, color: context.appColors.muted),
                     ]),
                   ),
                 ),
@@ -274,7 +274,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         ),
         const SizedBox(height: 10),
         Row(key: _kDaily, children: [
-          Expanded(child: _mini('累計基礎代謝', signedKcal(-s.bmr), 'kcal · 依時間累加', AppColors.red)),
+          Expanded(child: _mini('累計基礎代謝', signedKcal(-s.bmr), 'kcal · 依時間累加', context.appColors.red)),
           const SizedBox(width: 8),
           Expanded(
             // 手機還沒裝 Health Connect 時，點這張卡片可以再打開安裝提醒
@@ -284,15 +284,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 '今日步數',
                 StepService.instance.permissionDenied ? '未授權' : '${s.steps} 步',
                 '${signedKcal(-s.stepsKcal)} kcal',
-                AppColors.ink,
+                context.appColors.ink,
               ),
             ),
           ),
         ]),
         if (!s.profileComplete)
-          const Padding(
-            padding: EdgeInsets.only(top: 10),
-            child: Text('個人資料未填完，基礎代謝和步數熱量暫時是 0。', style: TextStyle(color: AppColors.red, fontSize: 12)),
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Text('個人資料未填完，基礎代謝和步數熱量暫時是 0。', style: TextStyle(color: context.appColors.red, fontSize: 12)),
           ),
         const SizedBox(height: 16),
         // 包成一塊，新手教學才能框出「明細」整區
@@ -300,10 +300,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           const SectionLabel('明細'),
           const SizedBox(height: 8),
           if (s.entries.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 24),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 24),
               child: Text('今天還沒有紀錄。按下方 ＋ 新增，或用左下拍照、右下去運動。',
-                  textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted)),
+                  textAlign: TextAlign.center, style: TextStyle(color: context.appColors.muted)),
             ),
           for (final e in s.entries)
             Padding(
@@ -328,7 +328,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   /// 「約要跑步 X km 才消耗完」那行文字，依目前選的運動顯示。
   Widget _eqText(Summary s) {
-    const bold = TextStyle(fontWeight: FontWeight.w700, color: AppColors.limeInk);
+    final bold = TextStyle(fontWeight: FontWeight.w700, color: context.appColors.limeInk);
     switch (_eqType) {
       case 'cycle':
         return Text.rich(TextSpan(children: [
@@ -373,17 +373,17 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         width: 72,
         child: Column(crossAxisAlignment: align, children: [
           Text(value, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: color)),
-          Text(label, style: const TextStyle(fontSize: 10, color: AppColors.muted)),
+          Text(label, style: TextStyle(fontSize: 10, color: context.appColors.muted)),
         ]),
       );
 
   Widget _mini(String label, String value, String sub, Color color) => AppCard(
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(label, style: const TextStyle(fontSize: 11, color: AppColors.muted)),
+          Text(label, style: TextStyle(fontSize: 11, color: context.appColors.muted)),
           const SizedBox(height: 4),
           Text(value, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: color)),
-          Text(sub, style: const TextStyle(fontSize: 11, color: AppColors.muted)),
+          Text(sub, style: TextStyle(fontSize: 11, color: context.appColors.muted)),
         ]),
       );
 }
@@ -413,17 +413,17 @@ class _EquivalentSheetState extends State<_EquivalentSheet> {
           child: BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24), // 毛玻璃
             child: Container(
-              color: Colors.white.withValues(alpha: .82),
+              color: context.appColors.card.withValues(alpha: .82),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 _header(),
-                const Divider(height: 1, color: AppColors.line),
+                Divider(height: 1, color: context.appColors.line),
                 if (!_swimLayer) ...[
                   _option(Icons.directions_run, '跑步', '約 ${s.equivalentRunKm.toStringAsFixed(1)} km',
                       onTap: () => widget.onPick('run', null)),
-                  const Divider(height: 1, color: AppColors.line),
+                  Divider(height: 1, color: context.appColors.line),
                   _option(Icons.directions_bike, '騎車', '約 ${s.equivalentCycleKm.toStringAsFixed(1)} km',
                       onTap: () => widget.onPick('cycle', null)),
-                  const Divider(height: 1, color: AppColors.line),
+                  Divider(height: 1, color: context.appColors.line),
                   _option(Icons.pool, '游泳', '選強度', trailing: Icons.chevron_right,
                       onTap: () => setState(() => _swimLayer = true)),
                 ] else
@@ -431,7 +431,7 @@ class _EquivalentSheetState extends State<_EquivalentSheet> {
                     _option(Icons.pool, Activity.intensityNames[k]!,
                         '約 ${(s.equivalentSwimMin[k] ?? 0).round()} 分鐘',
                         onTap: () => widget.onPick('swim', k)),
-                    if (k != 'vigorous') const Divider(height: 1, color: AppColors.line),
+                    if (k != 'vigorous') Divider(height: 1, color: context.appColors.line),
                   ],
               ]),
             ),
@@ -461,14 +461,14 @@ class _EquivalentSheetState extends State<_EquivalentSheet> {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: Row(children: [
-            Icon(icon, size: 22, color: AppColors.ink),
+            Icon(icon, size: 22, color: context.appColors.ink),
             const SizedBox(width: 14),
             Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
             const Spacer(),
-            Text(value, style: const TextStyle(color: AppColors.muted)),
+            Text(value, style: TextStyle(color: context.appColors.muted)),
             if (trailing != null) ...[
               const SizedBox(width: 4),
-              Icon(trailing, size: 20, color: AppColors.muted),
+              Icon(trailing, size: 20, color: context.appColors.muted),
             ],
           ]),
         ),

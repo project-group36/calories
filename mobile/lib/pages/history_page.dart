@@ -113,7 +113,7 @@ class _HistoryPageState extends State<HistoryPage> {
               IconButton(onPressed: () => _shift(1), icon: const Icon(Icons.chevron_right)),
             ]),
             if (_error != null)
-              Padding(padding: const EdgeInsets.all(16), child: Text('$_error', style: const TextStyle(color: AppColors.red)))
+              Padding(padding: const EdgeInsets.all(16), child: Text('$_error', style: TextStyle(color: context.appColors.red)))
             else if (h == null)
               const Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator())
             else
@@ -127,12 +127,12 @@ class _HistoryPageState extends State<HistoryPage> {
             child: Row(children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(h.unit == 'week' ? '本週累計淨熱量' : '本月累計淨熱量', style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                  Text(h.unit == 'week' ? '本週累計淨熱量' : '本月累計淨熱量', style: TextStyle(fontSize: 12, color: context.appColors.muted)),
                   KcalText(h.totalNet, size: 22),
                 ]),
               ),
               Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                const Text('平均每天', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                Text('平均每天', style: TextStyle(fontSize: 12, color: context.appColors.muted)),
                 KcalText(h.avgNet),
               ]),
             ]),
@@ -181,13 +181,13 @@ class _HistoryPageState extends State<HistoryPage> {
           width: double.infinity,
           padding: const EdgeInsets.symmetric(vertical: 20),
           decoration: BoxDecoration(
-            color: d.net! >= 0 ? AppColors.limeSoft : AppColors.redSoft,
+            color: d.net! >= 0 ? context.appColors.limeSoft : context.appColors.redSoft,
             borderRadius: BorderRadius.circular(999),
           ),
           child: Column(children: [
-            const Text('淨熱量', style: TextStyle(color: AppColors.muted)),
-            Text(signedKcal(d.net!), style: TextStyle(fontSize: 34, fontWeight: FontWeight.w800, color: kcalColor(d.net!))),
-            const Text('kcal', style: TextStyle(color: AppColors.muted)),
+            Text('淨熱量', style: TextStyle(color: context.appColors.muted)),
+            Text(signedKcal(d.net!), style: TextStyle(fontSize: 34, fontWeight: FontWeight.w800, color: kcalColor(d.net!, context.appColors))),
+            Text('kcal', style: TextStyle(color: context.appColors.muted)),
           ]),
         ),
       ]),
@@ -200,12 +200,12 @@ class _HistoryPageState extends State<HistoryPage> {
       );
 
   Widget _week(History h) => Column(children: [
-        SizedBox(height: 200, child: CustomPaint(size: Size.infinite, painter: _WeekPainter(h.days))),
+        SizedBox(height: 200, child: CustomPaint(size: Size.infinite, painter: _WeekPainter(h.days, context.appColors))),
         const SizedBox(height: 8),
-        const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          _Legend(Color(0xFFCFE6A6), '攝取'),
-          _Legend(Color(0xFFF6C3BC), '消耗'),
-          _Legend(AppColors.ink, '收支結果', round: true),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          _Legend(context.appColors.chartIntake, '攝取'),
+          _Legend(context.appColors.chartBurn, '消耗'),
+          _Legend(context.appColors.ink, '收支結果', round: true),
         ]),
       ]);
 
@@ -223,15 +223,15 @@ class _HistoryPageState extends State<HistoryPage> {
         childAspectRatio: 0.85,
         children: [
           for (final w in heads)
-            Center(child: Text(w, style: const TextStyle(fontSize: 11, color: AppColors.muted, fontWeight: FontWeight.w600))),
+            Center(child: Text(w, style: TextStyle(fontSize: 11, color: context.appColors.muted, fontWeight: FontWeight.w600))),
           for (var i = 0; i < lead; i++) const SizedBox(),
           for (final d in h.days) _dayCell(d, today),
         ],
       ),
       const SizedBox(height: 8),
-      const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-        _Legend(AppColors.limeSoft, '攝取 > 消耗'),
-        _Legend(AppColors.redSoft, '消耗 > 攝取'),
+      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        _Legend(context.appColors.limeSoft, '攝取 > 消耗'),
+        _Legend(context.appColors.redSoft, '消耗 > 攝取'),
       ]),
     ]);
   }
@@ -240,8 +240,8 @@ class _HistoryPageState extends State<HistoryPage> {
     final isToday = d.date.year == today.year && d.date.month == today.month && d.date.day == today.day;
     final net = d.net;
     // 未來和建立帳號以前的日子：沒有底色、灰字、不能點
-    final bg = !d.hasData || net == null ? Colors.transparent : (net >= 0 ? AppColors.limeSoft : AppColors.redSoft);
-    final fg = !d.hasData || net == null ? const Color(0xFFC3C9B9) : kcalColor(net);
+    final bg = !d.hasData || net == null ? Colors.transparent : (net >= 0 ? context.appColors.limeSoft : context.appColors.redSoft);
+    final fg = !d.hasData || net == null ? context.appColors.muted : kcalColor(net, context.appColors);
     return GestureDetector(
       onTap: !d.hasData
           ? null
@@ -254,7 +254,7 @@ class _HistoryPageState extends State<HistoryPage> {
         decoration: BoxDecoration(
           color: bg,
           borderRadius: BorderRadius.circular(8),
-          border: isToday ? Border.all(color: AppColors.ink, width: 2) : d.future ? Border.all(color: AppColors.line) : null,
+          border: isToday ? Border.all(color: context.appColors.ink, width: 2) : d.future ? Border.all(color: context.appColors.line) : null,
         ),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           Text('${d.date.day}', style: TextStyle(fontWeight: FontWeight.w700, color: fg)),
@@ -280,14 +280,15 @@ class _Legend extends StatelessWidget {
             decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(round ? 5 : 3)),
           ),
           const SizedBox(width: 4),
-          Text(label, style: const TextStyle(fontSize: 11, color: AppColors.muted)),
+          Text(label, style: TextStyle(fontSize: 11, color: context.appColors.muted)),
         ]),
       );
 }
 
 /// 週長條圖：攝取往上（綠）、消耗往下（紅）、黑點為當天收支結果。
 class _WeekPainter extends CustomPainter {
-  _WeekPainter(this.days);
+  _WeekPainter(this.days, this.colors);
+  final AppPalette colors;
   final List<HistoryDay> days;
 
   @override
@@ -299,7 +300,7 @@ class _WeekPainter extends CustomPainter {
     final scale = (mid - 6) / maxV;
     final slot = size.width / days.length;
     final barW = math.min(18.0, slot * 0.45);
-    canvas.drawLine(Offset(0, mid), Offset(size.width, mid), Paint()..color = AppColors.ink..strokeWidth = 1);
+    canvas.drawLine(Offset(0, mid), Offset(size.width, mid), Paint()..color = colors.ink..strokeWidth = 1);
     const heads = ['日', '一', '二', '三', '四', '五', '六'];
     final now = DateTime.now();
 
@@ -311,15 +312,15 @@ class _WeekPainter extends CustomPainter {
         final up = (d.intake ?? 0) * scale, down = (d.burn ?? 0) * scale;
         final r = Radius.circular(barW / 2.5);
         canvas.drawRRect(RRect.fromLTRBR(cx - barW / 2, mid - up, cx + barW / 2, mid, r),
-            Paint()..color = isToday ? AppColors.lime : const Color(0xFFCFE6A6));
+            Paint()..color = isToday ? AppColors.lime : colors.chartIntake);
         canvas.drawRRect(RRect.fromLTRBR(cx - barW / 2, mid, cx + barW / 2, mid + down, r),
-            Paint()..color = isToday ? AppColors.red : const Color(0xFFF6C3BC));
-        canvas.drawCircle(Offset(cx, mid - (d.net ?? 0) * scale), 5, Paint()..color = AppColors.ink);
+            Paint()..color = isToday ? colors.red : colors.chartBurn);
+        canvas.drawCircle(Offset(cx, mid - (d.net ?? 0) * scale), 5, Paint()..color = colors.ink);
       }
       final tp = TextPainter(
         text: TextSpan(
           text: heads[d.date.weekday % 7],
-          style: TextStyle(fontSize: 11, color: isToday ? AppColors.ink : AppColors.muted, fontWeight: isToday ? FontWeight.w700 : FontWeight.w400),
+          style: TextStyle(fontSize: 11, color: isToday ? colors.ink : colors.muted, fontWeight: isToday ? FontWeight.w700 : FontWeight.w400),
         ),
         textDirection: TextDirection.ltr,
       )..layout();
@@ -328,5 +329,5 @@ class _WeekPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_WeekPainter old) => old.days != days;
+  bool shouldRepaint(_WeekPainter old) => old.days != days || old.colors != colors;
 }
