@@ -132,40 +132,86 @@ def friendly_error(exc: Exception) -> str:
 BUSY_CODES = {429, 500, 502, 503, 504}
 
 
-class GeminiRecognizer:
-    """主要模型忙碌（503／429 等）時改用備用模型，兩個都忙就隔 RETRY_PAUSE_S 秒再試主要模型一次。
+def _dedupe(models: list[str]) -> list[str]:
+    """去掉空字串與重複，保留順序。"""
+    seen: set[str] = set()
+    out = []
+    for m in models:
+        m = (m or "").strip()
+        if m and m not in seen:
+            seen.add(m)
+            out.append(m)
+    return out
 
-    嘗試順序與每次最多等多久見 _plan()：20 + 15 + 2 + 15 ≈ 52 秒，仍短於 App 端的 60 秒逾時。
-    金鑰錯、模型名稱錯這類換模型也沒用的錯誤，不再往下試。
+
+def _is_busy(exc: Exception) -> bool:
+    """忙碌／逾時（換模型或稍後重試可能會好）vs 金鑰錯、模型名稱錯（換也沒用）。"""
+    code = getattr(exc, "code", None) or getattr(exc, "status_code", None)
+    return code in BUSY_CODES or "timeout" in exc.__class__.__name__.lower()
+
+
+def run_with_retries(models, generate_fn, *, budget_s, per_call_ms, max_backoff_s, sleep=time.sleep, now=time.monotonic):
+    """依序嘗試多個模型，忙碌（429／503／逾時）就換下一個；全部試過一輪還忙，
+    就指數退避（2、4、8…秒，上限 max_backoff_s）再從頭試，直到成功或用完時間預算。
+
+    金鑰錯、模型名稱錯這類「換模型也沒用」的錯誤立刻停止。超過 budget_s 就放棄，
+    budget 比 App 端的逾時短，避免 App 先斷線。回傳 generate_fn 的結果，或丟 last_exc。
+    """
+    deadline = now() + budget_s
+    last_exc: Exception | None = None
+    pause = 0.0
+    attempt = 0
+    while True:
+        if pause:
+            sleep(pause)
+        remaining = deadline - now()
+        if attempt > 0 and remaining <= 1:
+            break
+        model = models[attempt % len(models)]
+        timeout_ms = int(min(per_call_ms, max(remaining * 1000, 2000)))
+        try:
+            return generate_fn(model, timeout_ms)
+        except Exception as exc:  # 網路、額度、金鑰錯誤
+            last_exc = exc
+            code = getattr(exc, "code", None) or getattr(exc, "status_code", None)
+            log.warning("Gemini model %s failed (%s)", model, code or exc.__class__.__name__)
+            if not _is_busy(exc):
+                break  # 金鑰錯、模型名稱錯：換模型也沒用
+        attempt += 1
+        # 每個模型都試過一輪後，開始指數退避再重來（給忙碌的服務恢復時間）
+        pause = (2.0 if pause == 0 else min(max_backoff_s, pause * 2)) if attempt % len(models) == 0 else 0.0
+    raise last_exc if last_exc else GeminiUnavailable("AI 辨識無法使用")
+
+
+class GeminiRecognizer:
+    """忙碌（503／429／逾時）時換下一個模型，全部忙就指數退避再重試，直到成功或用完時間預算。
+
+    模型清單用 settings.gemini_models（逗號分隔）或主要＋備用兩個。時間預算 50 秒，短於 App 的 60 秒逾時。
     """
 
-    FIRST_TIMEOUT_MS = 20_000
-    LATER_TIMEOUT_MS = 15_000
-    RETRY_PAUSE_S = 2.0
+    PER_CALL_MS = 18_000
+    BUDGET_S = 50.0
+    MAX_BACKOFF_S = 8.0
 
-    def __init__(self, api_key: str, model: str, fallback_model: str | None = None, cache_size: int = 64):
+    def __init__(self, api_key: str, models: list[str], cache_size: int = 64):
         if not api_key:
             raise GeminiUnavailable("尚未設定 GEMINI_API_KEY")
+        self._models = _dedupe(models)
+        if not self._models:
+            raise GeminiUnavailable("尚未設定 GEMINI_MODEL")
         from google import genai  # 延遲匯入，測試時不需要
         from google.genai import types
 
         self._client = genai.Client(
             api_key=api_key,
             http_options=types.HttpOptions(
-                timeout=self.FIRST_TIMEOUT_MS, retry_options=types.HttpRetryOptions(attempts=1)
+                timeout=self.PER_CALL_MS, retry_options=types.HttpRetryOptions(attempts=1)
             ),
         )
-        self._model, self._fallback = model, (fallback_model if fallback_model != model else None)
         self._cache: OrderedDict[str, BaseModel] = OrderedDict()
         self._cache_size = cache_size
-
-    def _plan(self) -> list[tuple[str, int, float]]:
-        """(模型, 最多等幾毫秒, 開始前先等幾秒)"""
-        plan = [(self._model, self.FIRST_TIMEOUT_MS, 0.0)]
-        if self._fallback:
-            plan.append((self._fallback, self.LATER_TIMEOUT_MS, 0.0))
-        plan.append((self._model, self.LATER_TIMEOUT_MS, self.RETRY_PAUSE_S))
-        return plan
+        self._sleep = time.sleep  # 測試可換成假時鐘
+        self._now = time.monotonic
 
     def _generate(self, model: str, image: bytes, mime: str, prompt: str, schema: type[BaseModel], timeout_ms: int):
         from google.genai import types
@@ -186,22 +232,15 @@ class GeminiRecognizer:
         if key in self._cache:  # 同一張照片、同樣的補充資訊不重複呼叫
             self._cache.move_to_end(key)
             return self._cache[key]
-        resp, last_exc = None, None
-        for model, timeout_ms, pause_s in self._plan():
-            if pause_s:
-                time.sleep(pause_s)
-            try:
-                resp = self._generate(model, image, mime, prompt, schema, timeout_ms)
-                break
-            except Exception as exc:  # 網路、額度、金鑰錯誤
-                last_exc = exc
-                code = getattr(exc, "code", None) or getattr(exc, "status_code", None)
-                log.warning("Gemini model %s failed (%s)", model, code or exc.__class__.__name__)
-                timed_out = "timeout" in exc.__class__.__name__.lower()
-                if code not in BUSY_CODES and not timed_out:
-                    break  # 金鑰錯、模型名稱錯：換模型也沒用
-        if resp is None:
-            raise GeminiUnavailable(friendly_error(last_exc)) from last_exc
+        try:
+            resp = run_with_retries(
+                self._models,
+                lambda model, timeout_ms: self._generate(model, image, mime, prompt, schema, timeout_ms),
+                budget_s=self.BUDGET_S, per_call_ms=self.PER_CALL_MS, max_backoff_s=self.MAX_BACKOFF_S,
+                sleep=self._sleep, now=self._now,
+            )
+        except Exception as exc:
+            raise GeminiUnavailable(friendly_error(exc)) from exc
         parsed = resp.parsed if isinstance(resp.parsed, schema) else schema.model_validate_json(resp.text)
         self._cache[key] = parsed
         if len(self._cache) > self._cache_size:
@@ -219,10 +258,17 @@ class GeminiRecognizer:
 _recognizer: Recognizer | None = None
 
 
+def recognizer_models() -> list[str]:
+    """要依序嘗試的模型清單：優先用 GEMINI_MODELS（逗號分隔），否則主要＋備用。"""
+    if settings.gemini_models.strip():
+        return _dedupe(settings.gemini_models.split(","))
+    return _dedupe([settings.gemini_model, settings.gemini_fallback_model])
+
+
 def get_recognizer() -> Recognizer:
     global _recognizer
     if _recognizer is None:
-        _recognizer = GeminiRecognizer(settings.gemini_api_key, settings.gemini_model, settings.gemini_fallback_model)
+        _recognizer = GeminiRecognizer(settings.gemini_api_key, recognizer_models())
     return _recognizer
 
 
