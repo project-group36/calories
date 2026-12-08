@@ -1,7 +1,6 @@
 // 手動輸入頁：打品名時收起自製數字鍵盤（只留系統鍵盤），打完切回來（不需要手機）。
 import 'dart:convert';
 
-import 'package:calorie_app/api.dart';
 import 'package:calorie_app/pages/entry_page.dart';
 import 'package:calorie_app/widgets.dart';
 import 'package:flutter/material.dart';

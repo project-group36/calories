@@ -12,7 +12,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from .db import init_db
-from .routers import activities, auth, logs, recognize, summary
+from .routers import activities, advice, auth, logs, recognize, summary
 
 
 @asynccontextmanager
@@ -23,7 +23,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="熱量收支 API", version="0.1.0", lifespan=lifespan)
 
-for r in (auth.router, logs.router, summary.router, activities.router, recognize.router):
+for r in (auth.router, logs.router, summary.router, activities.router, recognize.router, advice.router):
     app.include_router(r)
 
 

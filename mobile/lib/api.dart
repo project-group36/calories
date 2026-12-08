@@ -61,12 +61,13 @@ class Api {
         if (_token != null) 'Authorization': 'Bearer $_token',
       };
 
-  Future<dynamic> _send(String method, String path, {Object? body, Map<String, String>? query}) async {
+  Future<dynamic> _send(String method, String path,
+      {Object? body, Map<String, String>? query, Duration timeout = const Duration(seconds: 40)}) async {
     final uri = Uri.parse('$apiBase$path').replace(queryParameters: query);
     final req = http.Request(method, uri)..headers.addAll(_headers);
     if (body != null) req.body = jsonEncode(body);
     try {
-      final res = await http.Response.fromStream(await req.send().timeout(const Duration(seconds: 40)));
+      final res = await http.Response.fromStream(await req.send().timeout(timeout));
       return _decode(res);
     } on ApiError {
       rethrow;
@@ -170,6 +171,10 @@ class Api {
     final d = '${on.year}-${on.month.toString().padLeft(2, '0')}-${on.day.toString().padLeft(2, '0')}';
     return History.fromJson(await _send('GET', '/history', query: {'unit': unit, 'on': d}));
   }
+
+  // 飲食建議：後端要呼叫 AI，給久一點的逾時（後端預算約 50 秒）
+  Future<DietAdviceResult> dietAdvice() async =>
+      DietAdviceResult.fromJson(await _send('GET', '/advice/diet', timeout: const Duration(seconds: 65)));
 
   Future<List<Formula>> formulas() async =>
       (await _send('GET', '/formulas') as List).map((e) => Formula.fromJson(e)).toList();

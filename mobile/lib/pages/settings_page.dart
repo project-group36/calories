@@ -6,6 +6,7 @@ import '../onboarding.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'account_page.dart';
+import 'advice_page.dart';
 import 'auth_page.dart';
 import 'formulas_page.dart';
 import 'history_page.dart';
@@ -25,6 +26,7 @@ class _SettingsPageState extends State<SettingsPage> {
   final _kAccount = GlobalKey();
   final _kProfile = GlobalKey();
   final _kHistory = GlobalKey();
+  final _kAdvice = GlobalKey();
   final _kFormulas = GlobalKey();
   final _kLogout = GlobalKey();
 
@@ -114,6 +116,8 @@ class _SettingsPageState extends State<SettingsPage> {
               _item(Icons.person_outline, '個人資料', () => _go(const ProfilePage()), key: _kProfile),
               const Divider(height: 1, color: AppColors.line),
               _item(Icons.bar_chart, '歷史紀錄', () => _go(const HistoryPage()), key: _kHistory),
+              const Divider(height: 1, color: AppColors.line),
+              _item(Icons.restaurant_outlined, '飲食建議', () => _go(const AdvicePage()), key: _kAdvice),
               const Divider(height: 1, color: AppColors.line),
               _item(Icons.info_outline, '詳細資訊（計算公式）', () => _go(const FormulasPage()), key: _kFormulas),
             ]),

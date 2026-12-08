@@ -14,7 +14,7 @@ import hashlib
 import logging
 import time
 from collections import OrderedDict
-from typing import Protocol
+from typing import Protocol, TypeVar
 
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -105,10 +105,14 @@ def hints_prompt(h: UserHints) -> str:
     return "\n".join(lines)
 
 
+TModel = TypeVar("TModel", bound=BaseModel)
+
+
 # ---------- 呼叫 Gemini ----------
 class Recognizer(Protocol):
     def recognize_food(self, image: bytes, mime: str, extra_prompt: str | None) -> AiResult: ...
     def read_label(self, image: bytes, mime: str) -> AiLabel: ...
+    def complete_json(self, prompt: str, schema: type[TModel]) -> TModel: ...  # 純文字 → 結構化（飲食建議用）
 
 
 class GeminiUnavailable(RuntimeError):
@@ -246,6 +250,41 @@ class GeminiRecognizer:
         if len(self._cache) > self._cache_size:
             self._cache.popitem(last=False)
         return parsed
+
+    def _generate_text(self, model: str, prompt: str, schema: type[BaseModel], timeout_ms: int):
+        from google.genai import types
+
+        return self._client.models.generate_content(
+            model=model,
+            contents=[prompt],
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json",
+                response_schema=schema,
+                temperature=0.4,
+                http_options=types.HttpOptions(timeout=timeout_ms, retry_options=types.HttpRetryOptions(attempts=1)),
+            ),
+        )
+
+    def complete_json(self, prompt: str, schema: type[TModel]) -> TModel:
+        """純文字 → 結構化 JSON（飲食建議用）。同一份文字會走快取，不重複呼叫。"""
+        key = hashlib.sha256(prompt.encode() + schema.__name__.encode()).hexdigest()
+        if key in self._cache:
+            self._cache.move_to_end(key)
+            return self._cache[key]  # type: ignore[return-value]
+        try:
+            resp = run_with_retries(
+                self._models,
+                lambda model, timeout_ms: self._generate_text(model, prompt, schema, timeout_ms),
+                budget_s=self.BUDGET_S, per_call_ms=self.PER_CALL_MS, max_backoff_s=self.MAX_BACKOFF_S,
+                sleep=self._sleep, now=self._now,
+            )
+        except Exception as exc:
+            raise GeminiUnavailable(friendly_error(exc)) from exc
+        parsed = resp.parsed if isinstance(resp.parsed, schema) else schema.model_validate_json(resp.text)
+        self._cache[key] = parsed
+        if len(self._cache) > self._cache_size:
+            self._cache.popitem(last=False)
+        return parsed  # type: ignore[return-value]
 
     def recognize_food(self, image: bytes, mime: str, extra_prompt: str | None) -> AiResult:
         prompt = FOOD_PROMPT + ("\n\n" + extra_prompt if extra_prompt else "")

@@ -148,6 +148,25 @@ class Recognition {
   final String? message;
 }
 
+class DietAdviceResult {
+  DietAdviceResult.fromJson(Map<String, dynamic> j)
+      : hasData = j['has_data'] ?? false,
+        message = j['message'],
+        overview = j['advice']?['overview'] ?? '',
+        suggestions = ((j['advice']?['suggestions'] as List?) ?? const []).cast<String>(),
+        cautions = ((j['advice']?['cautions'] as List?) ?? const []).cast<String>(),
+        loggedDays = j['stats']?['logged_days'] ?? 0,
+        avgIntake = (j['stats']?['avg_intake'] as num?)?.round() ?? 0,
+        avgBurn = (j['stats']?['avg_burn'] as num?)?.round() ?? 0,
+        avgNet = (j['stats']?['avg_net'] as num?)?.round() ?? 0,
+        topFoods = ((j['stats']?['top_foods'] as List?) ?? const []).cast<String>();
+  final bool hasData;
+  final String? message; // 沒有資料時的提示
+  final String overview;
+  final List<String> suggestions, cautions, topFoods;
+  final int loggedDays, avgIntake, avgBurn, avgNet;
+}
+
 class Activity {
   Activity.fromJson(Map<String, dynamic> j)
       : id = j['id'],
