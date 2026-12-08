@@ -24,6 +24,7 @@ class _EntryPageState extends State<EntryPage> {
   late final PageController _pages = PageController(initialPage: widget.initialTab);
   late int _tab = widget.initialTab;
   final _name = TextEditingController();
+  final _nameFocus = FocusNode(); // 打品名時收起自製數字鍵盤，只留系統鍵盤
   String _amount = '';
   Summary? _summary;
   Entry? _editing;
@@ -38,6 +39,8 @@ class _EntryPageState extends State<EntryPage> {
     super.initState();
     _startEdit(widget.editing);
     _load();
+    // 品名輸入框取得/失去焦點時，切換數字鍵盤的顯示
+    _nameFocus.addListener(() => setState(() {}));
     if (widget.tour) {
       startPageTour(this, () => [
             TourPart([
@@ -48,6 +51,14 @@ class _EntryPageState extends State<EntryPage> {
             ]),
           ]);
     }
+  }
+
+  @override
+  void dispose() {
+    _nameFocus.dispose();
+    _pages.dispose();
+    _name.dispose();
+    super.dispose();
   }
 
   void _startEdit(Entry? e) {
@@ -131,7 +142,23 @@ class _EntryPageState extends State<EntryPage> {
             child: Column(children: [
               _inputRow(),
               const SizedBox(height: 10),
-              NumberPad(key: _kPad, onKey: _onKey, onOk: _busy ? () {} : _ok, leftKey: _leftKey()),
+              // 打品名時收起自製數字鍵盤（只留系統鍵盤），打完按「輸入數字」或系統鍵盤的完成切回來
+              if (_nameFocus.hasFocus)
+                SizedBox(
+                  height: 56,
+                  child: OutlinedButton.icon(
+                    onPressed: () => _nameFocus.unfocus(),
+                    icon: const Icon(Icons.keyboard_hide_outlined),
+                    label: const Text('完成品名，輸入數字'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.ink,
+                      minimumSize: const Size.fromHeight(56),
+                      side: const BorderSide(color: AppColors.line),
+                    ),
+                  ),
+                )
+              else
+                NumberPad(key: _kPad, onKey: _onKey, onOk: _busy ? () {} : _ok, leftKey: _leftKey()),
               const SizedBox(height: 10),
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 for (var i = 0; i < 2; i++)
@@ -190,6 +217,9 @@ class _EntryPageState extends State<EntryPage> {
         Expanded(
           child: TextField(
             controller: _name,
+            focusNode: _nameFocus,
+            textInputAction: TextInputAction.done, // 系統鍵盤的「完成」→ 收起、切回數字鍵盤
+            onSubmitted: (_) => _nameFocus.unfocus(),
             decoration: InputDecoration(
               hintText: _tab == 0 ? '品名（例：珍珠奶茶）' : '項目（例：羽球）',
               filled: false,
@@ -199,9 +229,16 @@ class _EntryPageState extends State<EntryPage> {
             ),
           ),
         ),
-        Text('$sign${_amount.isEmpty ? '??' : _amount}',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: color)),
-        Text(' kcal', style: TextStyle(fontSize: 11, color: color)),
+        // 點數字區：收起系統鍵盤，切回自製數字鍵盤
+        GestureDetector(
+          onTap: () => _nameFocus.unfocus(),
+          behavior: HitTestBehavior.opaque,
+          child: Row(children: [
+            Text('$sign${_amount.isEmpty ? '??' : _amount}',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: color)),
+            Text(' kcal', style: TextStyle(fontSize: 11, color: color)),
+          ]),
+        ),
       ]),
     );
   }
