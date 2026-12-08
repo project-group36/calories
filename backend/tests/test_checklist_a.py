@@ -287,18 +287,30 @@ def test_a17_week_has_values_future_empty_and_totals(client, demo):
     assert this["avg_net"] == round(this["total_net"] / len(past))
 
 
-def test_a18_month_colors_and_future_days(client, demo):
-    m = hist(client, demo, "month")
+def test_a18_month_colors_and_future_days(client, demo, db_session):
+    from datetime import datetime, time
+
+    from sqlalchemy import select
+
+    from app.models import BurnLog, FoodLog, User
+    from app.timeutil import to_utc_naive
+
     today = local_today()
+    m = hist(client, demo, "month")
     for d in m["days"]:
         day = date.fromisoformat(d["date"])
         assert d["future"] is (day > today)
-    seeded = [d for d in m["days"] if not d["future"] and date.fromisoformat(d["date"]) < today]
-    # 有綠（攝取 > 消耗）也有紅（消耗 > 攝取）的日子，月曆才看得出顏色區分
-    assert seeded, "本月應有 demo 資料"
-    nets = [d["net"] for d in hist(client, demo, "month", today - timedelta(days=21))["days"] if d["net"] is not None]
-    nets += [d["net"] for d in seeded]
-    assert any(n > 0 for n in nets) and any(n < 0 for n in nets)
+
+    # 不靠隨機示範資料是否剛好有紅有綠：自己放可控資料，確保綠（攝取>消耗）和紅（消耗>攝取）各一天。
+    uid = db_session.scalar(select(User.id).where(User.username == "demo"))
+    noon = lambda d: to_utc_naive(datetime.combine(d, time(12, 0)))  # noqa: E731
+    green_day, red_day = today - timedelta(days=2), today - timedelta(days=1)
+    db_session.add(FoodLog(user_id=uid, name="大餐", kcal=5000, eaten_at=noon(green_day), source="manual"))
+    db_session.add(BurnLog(user_id=uid, name="馬拉松", kcal=5000, logged_at=noon(red_day)))
+    db_session.commit()
+
+    assert hist(client, demo, "day", green_day)["days"][0]["net"] > 0  # 綠
+    assert hist(client, demo, "day", red_day)["days"][0]["net"] < 0  # 紅
 
 
 def test_a19_day_detail_lists_bmr_and_steps(client, demo):
