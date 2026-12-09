@@ -1003,14 +1003,11 @@ void main() {
         expect(find.text('設定'), findsWidgets); // 設定那一步
         await tapText(tester, '進設定看看');
 
-        // 進到設定頁，介紹一層（深度到此為止）；每一步都是「下一步」，含詳細資訊
+        // 進到設定頁，介紹一層（深度到此為止），最後一步按「開始使用」
         for (final title in ['帳號設定', '個人資料', '歷史紀錄', '飲食建議', '詳細資訊']) {
           expect(find.text(title), findsWidgets, reason: title);
-          await next(tester);
+          if (title != '詳細資訊') await next(tester);
         }
-        // 完成畫面：可重看一次或開始使用
-        expect(find.text('就是這些，開始使用吧！'), findsOneWidget);
-        expect(find.text('重看一次'), findsOneWidget);
         await tapText(tester, '開始使用');
 
         // 回到首頁、教學結束
@@ -1020,27 +1017,6 @@ void main() {
 
         await launch(tester); // 重開 App
         expect(find.text('歡迎使用 Calories App'), findsNothing);
-      });
-    });
-
-    testWidgets('完成畫面按「重看一次」會從頭再跑一次', (tester) async {
-      SharedPreferences.setMockInitialValues({});
-      backend.addUser('test.user1', 'abc12345', complete: true);
-      await runApp(tester, () async {
-        await Api.instance.login('test.user1', 'abc12345');
-        await launch(tester);
-        for (var i = 0; i < 4; i++) {
-          await next(tester);
-        }
-        await tapText(tester, '進設定看看');
-        for (var i = 0; i < 5; i++) {
-          await next(tester);
-        }
-        // 完成畫面 → 重看一次 → 回到首頁第一步
-        await tapText(tester, '重看一次');
-        expect(find.text('歡迎使用 Calories App'), findsOneWidget);
-        await tapText(tester, '略過'); // 這次略過結束
-        expect(find.text('今日熱量收支'), findsOneWidget);
       });
     });
 

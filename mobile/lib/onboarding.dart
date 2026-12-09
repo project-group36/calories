@@ -63,61 +63,6 @@ Future<bool> showOnboardingTour(BuildContext context, List<TourStep> steps, {Str
   return finished ?? false;
 }
 
-/// 教學最後按「下一步」後的完成畫面：可「重看一次」或「開始使用」。回傳 true 表示要重看一次。
-Future<bool> showTourFinish(BuildContext context) async {
-  final again = await Navigator.of(context).push<bool>(PageRouteBuilder<bool>(
-    opaque: false,
-    barrierDismissible: false,
-    transitionDuration: const Duration(milliseconds: 180),
-    pageBuilder: (context, animation, _) => const _TourFinish(),
-    transitionsBuilder: (context, animation, _, child) => FadeTransition(opacity: animation, child: child),
-  ));
-  return again ?? false;
-}
-
-class _TourFinish extends StatelessWidget {
-  const _TourFinish();
-  @override
-  Widget build(BuildContext context) => Material(
-        type: MaterialType.transparency,
-        child: Stack(children: [
-          const Positioned.fill(child: ColoredBox(color: Color(0xB3000000))),
-          Center(
-            child: Padding(
-              padding: const EdgeInsets.all(28),
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(20, 20, 18, 14),
-                decoration: BoxDecoration(
-                  color: AppColors.card,
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 18, offset: Offset(0, 6))],
-                ),
-                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('就是這些，開始使用吧！', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 6),
-                  const Text('之後打開 App 就不會再出現。', style: TextStyle(fontSize: 14, color: AppColors.muted)),
-                  const SizedBox(height: 16),
-                  Row(children: [
-                    TextButton(
-                      onPressed: () => Navigator.of(context).pop(true),
-                      style: TextButton.styleFrom(foregroundColor: AppColors.muted),
-                      child: const Text('重看一次'),
-                    ),
-                    const Spacer(),
-                    FilledButton(
-                      onPressed: () => Navigator.of(context).pop(false),
-                      style: FilledButton.styleFrom(minimumSize: const Size(104, 42)),
-                      child: const Text('開始使用'),
-                    ),
-                  ]),
-                ]),
-              ),
-            ),
-          ),
-        ]),
-      );
-}
-
 /// 等 [context] 所在的頁面進場動畫跑完、上面的頁面也已經完全退場。
 Future<void> _routeSettled(BuildContext context) async {
   final route = ModalRoute.of(context);
