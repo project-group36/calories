@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from ..db import get_db
 from ..deps import current_user, recognizer
 from ..models import User
+from ..services.ai_gate import run_gated
 from ..services.gemini import (
     GeminiUnavailable,
     Recognizer,
@@ -49,8 +50,10 @@ async def recognize(
     data, mime = await _read_image(image)
     try:
         if mode == "label":
-            return label_to_response(rec.read_label(data, mime), servings)
-        return postprocess(db, rec.recognize_food(data, mime, None))
+            label = await run_gated(lambda: rec.read_label(data, mime))
+            return label_to_response(label, servings)
+        ai = await run_gated(lambda: rec.recognize_food(data, mime, None))
+        return postprocess(db, ai)
     except GeminiUnavailable as exc:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc)) from exc
 
@@ -72,7 +75,7 @@ async def refine(
     data, mime = await _read_image(image)
     hints = UserHints(name=name, store=store, portion=portion, sweetness=sweetness, ice=ice, note=note)
     try:
-        ai = rec.recognize_food(data, mime, hints_prompt(hints))
+        ai = await run_gated(lambda: rec.recognize_food(data, mime, hints_prompt(hints)))
     except GeminiUnavailable as exc:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc)) from exc
     return postprocess(db, ai, hints)

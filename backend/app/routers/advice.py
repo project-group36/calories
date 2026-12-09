@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from ..db import get_db
 from ..deps import current_user, recognizer
 from ..models import User
+from ..services.ai_gate import run_gated
 from ..services.diet_advice import DietAdvice, DietStats, NoDietData, generate_advice
 from ..services.gemini import GeminiUnavailable, Recognizer
 
@@ -22,13 +23,13 @@ class DietAdviceOut(BaseModel):
 
 
 @router.get("/diet", response_model=DietAdviceOut)
-def diet_advice(
+async def diet_advice(
     user: User = Depends(current_user),
     db: Session = Depends(get_db),
     rec: Recognizer = Depends(recognizer),
 ) -> DietAdviceOut:
     try:
-        stats, advice = generate_advice(rec, db, user)
+        stats, advice = await run_gated(lambda: generate_advice(rec, db, user))
     except NoDietData:
         return DietAdviceOut(has_data=False, message="最近 7 天還沒有飲食紀錄，先記錄幾餐再回來看看吧。")
     except GeminiUnavailable as exc:

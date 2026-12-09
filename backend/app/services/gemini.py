@@ -196,7 +196,9 @@ class GeminiRecognizer:
     """
 
     PER_CALL_MS = 18_000
-    BUDGET_S = 50.0
+    # 單次請求重試的總時間上限（秒）。前面還有「排隊」最多等 ai_queue_wait_s 秒，
+    # 兩者相加須小於 App 端的逾時（辨識 60 秒），所以這裡抓 40，留 20 秒給排隊。
+    BUDGET_S = 40.0
     MAX_BACKOFF_S = 8.0
 
     def __init__(self, api_keys: list[str], models: list[str], cache_size: int = 64):

@@ -43,6 +43,9 @@ class Settings:
     gemini_api_key: str = field(default_factory=lambda: os.getenv("GEMINI_API_KEY", ""))
     # 可選：用逗號列出多把免費金鑰輪替（各自額度分開算，尖峰時比較不會整個卡住）。沒設就用上面單把。
     gemini_api_keys: str = field(default_factory=lambda: os.getenv("GEMINI_API_KEYS", ""))
+    # 同時最多幾個請求打 AI（其他排隊）；排隊最多等幾秒，等不到就回「稍後再試」。把尖峰攤平。
+    ai_concurrency: int = field(default_factory=lambda: int(os.getenv("AI_CONCURRENCY", "3")))
+    ai_queue_wait_s: float = field(default_factory=lambda: float(os.getenv("AI_QUEUE_WAIT_S", "15")))
     gemini_model: str = field(default_factory=lambda: os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"))
     gemini_fallback_model: str = field(default_factory=lambda: os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.1-flash-lite"))
     # 可選：用逗號列出要依序嘗試的模型（忙碌就換下一個）。沒設就用上面主要＋備用兩個。
