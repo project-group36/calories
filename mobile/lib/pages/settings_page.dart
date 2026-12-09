@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../models.dart';
+import '../onboarding.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'account_page.dart';
@@ -13,13 +14,16 @@ import 'profile_page.dart';
 
 /// ② 功能選單：個人資料／歷史紀錄／飲食建議／詳細資訊（公式）／登出。
 class SettingsPage extends StatefulWidget {
-  const SettingsPage({super.key});
+  const SettingsPage({super.key, this.tour = false});
+  /// 新手教學：介紹完這頁的選項就自動回首頁（教學的最後一層）。
+  final bool tour;
   @override
   State<SettingsPage> createState() => _SettingsPageState();
 }
 
 class _SettingsPageState extends State<SettingsPage> {
   Profile? _me;
+  bool _tourStarted = false;
   final _kAccount = GlobalKey();
   final _kProfile = GlobalKey();
   final _kHistory = GlobalKey();
@@ -37,7 +41,25 @@ class _SettingsPageState extends State<SettingsPage> {
     try {
       final me = await Api.instance.me();
       if (mounted) setState(() => _me = me);
+      // 等資料載入、選項畫出來後才開始教學，才量得到位置
+      if (widget.tour && mounted && !_tourStarted) {
+        _tourStarted = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) => _runTour());
+      }
     } catch (_) {}
+  }
+
+  /// 新手教學的最後一層：把設定頁各選項亮出來簡短介紹，看完或略過都回首頁。
+  Future<void> _runTour() async {
+    if (!mounted) return;
+    await showOnboardingTour(context, [
+      TourStep(target: _kAccount, title: '帳號設定', body: '換頭像、改帳號名稱和密碼。'),
+      TourStep(target: _kProfile, title: '個人資料', body: '填性別、生日、身高、體重，用來算基礎代謝。'),
+      TourStep(target: _kHistory, title: '歷史紀錄', body: '用日／週／月看過去的熱量收支。'),
+      TourStep(target: _kAdvice, title: '飲食建議', body: '分析近 7 天飲食，給你具體建議。'),
+      TourStep(target: _kFormulas, title: '詳細資訊', body: 'App 用到的所有計算公式都在這裡。'),
+    ], lastLabel: '開始使用');
+    if (mounted) Navigator.of(context).pop(); // 回首頁，教學結束
   }
 
   Future<void> _go(Widget page) async {

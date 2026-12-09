@@ -983,14 +983,14 @@ void main() {
   group('新手教學', () {
     Future<void> next(WidgetTester tester) => tapText(tester, '下一步');
 
-    testWidgets('第一次進首頁：簡短介紹主要功能，看完後回首頁，之後不再出現', (tester) async {
+    testWidgets('首頁亮出各區塊 → 進設定頁再介紹一層 → 回首頁，之後不再出現', (tester) async {
       SharedPreferences.setMockInitialValues({}); // 第一次開 App
       backend.addUser('test.user1', 'abc12345', complete: true);
       await runApp(tester, () async {
         await Api.instance.login('test.user1', 'abc12345');
         await launch(tester);
 
-        // 單一覆蓋層、幾個簡短步驟，不再帶進每一頁
+        // 首頁覆蓋層：幾個簡短步驟
         expect(find.text('歡迎使用 Calories App'), findsOneWidget);
         expect(find.text('略過'), findsOneWidget);
         await next(tester);
@@ -1000,7 +1000,14 @@ void main() {
         await next(tester);
         expect(find.text('下方三顆按鈕'), findsOneWidget);
         await next(tester);
-        expect(find.text('設定'), findsOneWidget);
+        expect(find.text('設定'), findsWidgets); // 設定那一步
+        await tapText(tester, '進設定看看');
+
+        // 進到設定頁，介紹一層（深度到此為止）
+        for (final title in ['帳號設定', '個人資料', '歷史紀錄', '飲食建議', '詳細資訊']) {
+          expect(find.text(title), findsWidgets, reason: title);
+          if (title != '詳細資訊') await next(tester);
+        }
         await tapText(tester, '開始使用');
 
         // 回到首頁、教學結束
