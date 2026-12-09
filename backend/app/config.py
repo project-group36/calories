@@ -41,6 +41,8 @@ class Settings:
     jwt_secret: str = field(default_factory=lambda: os.getenv("JWT_SECRET", "dev-only-secret-change-me-in-production-0000"))
     jwt_expire_days: int = field(default_factory=lambda: int(os.getenv("JWT_EXPIRE_DAYS", "30")))
     gemini_api_key: str = field(default_factory=lambda: os.getenv("GEMINI_API_KEY", ""))
+    # 可選：用逗號列出多把免費金鑰輪替（各自額度分開算，尖峰時比較不會整個卡住）。沒設就用上面單把。
+    gemini_api_keys: str = field(default_factory=lambda: os.getenv("GEMINI_API_KEYS", ""))
     gemini_model: str = field(default_factory=lambda: os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"))
     gemini_fallback_model: str = field(default_factory=lambda: os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.1-flash-lite"))
     # 可選：用逗號列出要依序嘗試的模型（忙碌就換下一個）。沒設就用上面主要＋備用兩個。

@@ -164,7 +164,12 @@ def _scripted(outcomes):
         BUDGET_S = 12.0
         calls: list = []
 
-        def _generate(self, model, image, mime, prompt, schema, timeout_ms):
+        @staticmethod
+        def _make_client(api_key):
+            return api_key  # 不真的連網
+
+        def _generate(self, target, image, mime, prompt, schema, timeout_ms):
+            _, model = target
             self.calls.append(model)
             out = outcomes[model]
             if isinstance(out, list):
@@ -174,7 +179,7 @@ def _scripted(outcomes):
             return SimpleNamespace(parsed=out, text="")
 
     Scripted.calls = []
-    rec = Scripted("fake-key", ["main-model", "backup-model"])
+    rec = Scripted(["fake-key"], ["main-model", "backup-model"])
     clock = Clock()
     rec._sleep, rec._now = clock.sleep, clock.now
     return rec
@@ -215,6 +220,34 @@ def test_same_photo_is_cached():
     rec.recognize_food(JPEG, "image/jpeg", None)
     rec.recognize_food(JPEG, "image/jpeg", None)
     assert rec.calls == ["main-model"]  # 同一張照片第二次走快取
+
+
+def test_rotates_api_keys_when_one_is_rate_limited():
+    """第一把免費金鑰額度用完（429），自動換第二把金鑰（同一個模型）就成功。"""
+    from types import SimpleNamespace
+
+    from app.services.gemini import GeminiRecognizer
+
+    ok = AiResult(is_food=True, items=[item()])
+
+    class Scripted(GeminiRecognizer):
+        tried: list = []
+
+        @staticmethod
+        def _make_client(api_key):
+            return api_key
+
+        def _generate(self, target, image, mime, prompt, schema, timeout_ms):
+            self.tried.append(target)
+            client_idx, _ = target
+            if client_idx == 0:
+                raise _ApiErr(429)  # 第一把金鑰額度用完
+            return SimpleNamespace(parsed=ok, text="")
+
+    Scripted.tried = []
+    rec = Scripted(["key0", "key1"], ["main-model"])
+    assert rec.recognize_food(JPEG, "image/jpeg", None) == ok
+    assert rec.tried == [(0, "main-model"), (1, "main-model")]  # 先試金鑰0、再試金鑰1
 
 
 def test_hints_prompt_skips_empty():

@@ -154,12 +154,12 @@ def _is_busy(exc: Exception) -> bool:
     return code in BUSY_CODES or "timeout" in exc.__class__.__name__.lower()
 
 
-def run_with_retries(models, generate_fn, *, budget_s, per_call_ms, max_backoff_s, sleep=time.sleep, now=time.monotonic):
-    """依序嘗試多個模型，忙碌（429／503／逾時）就換下一個；全部試過一輪還忙，
-    就指數退避（2、4、8…秒，上限 max_backoff_s）再從頭試，直到成功或用完時間預算。
+def run_with_retries(targets, generate_fn, *, budget_s, per_call_ms, max_backoff_s, sleep=time.sleep, now=time.monotonic):
+    """依序嘗試多個目標（每個目標是一組「金鑰＋模型」），忙碌（429／503／逾時）就換下一個；
+    全部試過一輪還忙，就指數退避（2、4、8…秒，上限 max_backoff_s）再從頭試，直到成功或用完時間預算。
 
-    金鑰錯、模型名稱錯這類「換模型也沒用」的錯誤立刻停止。超過 budget_s 就放棄，
-    budget 比 App 端的逾時短，避免 App 先斷線。回傳 generate_fn 的結果，或丟 last_exc。
+    多把免費金鑰輪替可以攤開每把金鑰各自的額度，尖峰時比較不會整個卡住。
+    金鑰錯、模型名稱錯這類換也沒用的錯誤立刻停止。超過 budget_s 就放棄（budget 比 App 逾時短）。
     """
     deadline = now() + budget_s
     last_exc: Exception | None = None
@@ -171,56 +171,66 @@ def run_with_retries(models, generate_fn, *, budget_s, per_call_ms, max_backoff_
         remaining = deadline - now()
         if attempt > 0 and remaining <= 1:
             break
-        model = models[attempt % len(models)]
+        target = targets[attempt % len(targets)]
         timeout_ms = int(min(per_call_ms, max(remaining * 1000, 2000)))
         try:
-            return generate_fn(model, timeout_ms)
+            return generate_fn(target, timeout_ms)
         except Exception as exc:  # 網路、額度、金鑰錯誤
             last_exc = exc
             code = getattr(exc, "code", None) or getattr(exc, "status_code", None)
-            log.warning("Gemini model %s failed (%s)", model, code or exc.__class__.__name__)
+            log.warning("Gemini target %s failed (%s)", target, code or exc.__class__.__name__)
             if not _is_busy(exc):
-                break  # 金鑰錯、模型名稱錯：換模型也沒用
+                break  # 金鑰錯、模型名稱錯：換也沒用
         attempt += 1
-        # 每個模型都試過一輪後，開始指數退避再重來（給忙碌的服務恢復時間）
-        pause = (2.0 if pause == 0 else min(max_backoff_s, pause * 2)) if attempt % len(models) == 0 else 0.0
+        # 每個目標都試過一輪後，開始指數退避再重來（給忙碌的服務恢復時間）
+        pause = (2.0 if pause == 0 else min(max_backoff_s, pause * 2)) if attempt % len(targets) == 0 else 0.0
     raise last_exc if last_exc else GeminiUnavailable("AI 辨識無法使用")
 
 
 class GeminiRecognizer:
-    """忙碌（503／429／逾時）時換下一個模型，全部忙就指數退避再重試，直到成功或用完時間預算。
+    """忙碌（503／429／逾時）時換下一組「金鑰＋模型」，全部忙就指數退避再重試，直到成功或用完預算。
 
-    模型清單用 settings.gemini_models（逗號分隔）或主要＋備用兩個。時間預算 50 秒，短於 App 的 60 秒逾時。
+    金鑰清單用 settings.gemini_api_keys（逗號分隔）；模型清單用 settings.gemini_models 或主要＋備用。
+    多把免費金鑰輪替＝攤開各自額度，尖峰時比較不會整個卡住。時間預算 50 秒，短於 App 的 60 秒逾時。
+    目標（target）是 (金鑰索引, 模型) 的組合；先把同一個模型的每把金鑰都試過，再換下一個模型。
     """
 
     PER_CALL_MS = 18_000
     BUDGET_S = 50.0
     MAX_BACKOFF_S = 8.0
 
-    def __init__(self, api_key: str, models: list[str], cache_size: int = 64):
-        if not api_key:
+    def __init__(self, api_keys: list[str], models: list[str], cache_size: int = 64):
+        keys = _dedupe(api_keys)
+        if not keys:
             raise GeminiUnavailable("尚未設定 GEMINI_API_KEY")
         self._models = _dedupe(models)
         if not self._models:
             raise GeminiUnavailable("尚未設定 GEMINI_MODEL")
-        from google import genai  # 延遲匯入，測試時不需要
-        from google.genai import types
-
-        self._client = genai.Client(
-            api_key=api_key,
-            http_options=types.HttpOptions(
-                timeout=self.PER_CALL_MS, retry_options=types.HttpRetryOptions(attempts=1)
-            ),
-        )
+        self._clients = [self._make_client(k) for k in keys]
+        # 先同一模型輪替所有金鑰，再換下一個模型
+        self._targets = [(ci, m) for m in self._models for ci in range(len(self._clients))]
         self._cache: OrderedDict[str, BaseModel] = OrderedDict()
         self._cache_size = cache_size
         self._sleep = time.sleep  # 測試可換成假時鐘
         self._now = time.monotonic
 
-    def _generate(self, model: str, image: bytes, mime: str, prompt: str, schema: type[BaseModel], timeout_ms: int):
+    @staticmethod
+    def _make_client(api_key: str):
+        from google import genai  # 延遲匯入，測試時不需要
         from google.genai import types
 
-        return self._client.models.generate_content(
+        return genai.Client(
+            api_key=api_key,
+            http_options=types.HttpOptions(
+                timeout=GeminiRecognizer.PER_CALL_MS, retry_options=types.HttpRetryOptions(attempts=1)
+            ),
+        )
+
+    def _generate(self, target, image: bytes, mime: str, prompt: str, schema: type[BaseModel], timeout_ms: int):
+        from google.genai import types
+
+        client_idx, model = target
+        return self._clients[client_idx].models.generate_content(
             model=model,
             contents=[types.Part.from_bytes(data=image, mime_type=mime), prompt],
             config=types.GenerateContentConfig(
@@ -238,8 +248,8 @@ class GeminiRecognizer:
             return self._cache[key]
         try:
             resp = run_with_retries(
-                self._models,
-                lambda model, timeout_ms: self._generate(model, image, mime, prompt, schema, timeout_ms),
+                self._targets,
+                lambda target, timeout_ms: self._generate(target, image, mime, prompt, schema, timeout_ms),
                 budget_s=self.BUDGET_S, per_call_ms=self.PER_CALL_MS, max_backoff_s=self.MAX_BACKOFF_S,
                 sleep=self._sleep, now=self._now,
             )
@@ -251,10 +261,11 @@ class GeminiRecognizer:
             self._cache.popitem(last=False)
         return parsed
 
-    def _generate_text(self, model: str, prompt: str, schema: type[BaseModel], timeout_ms: int):
+    def _generate_text(self, target, prompt: str, schema: type[BaseModel], timeout_ms: int):
         from google.genai import types
 
-        return self._client.models.generate_content(
+        client_idx, model = target
+        return self._clients[client_idx].models.generate_content(
             model=model,
             contents=[prompt],
             config=types.GenerateContentConfig(
@@ -273,8 +284,8 @@ class GeminiRecognizer:
             return self._cache[key]  # type: ignore[return-value]
         try:
             resp = run_with_retries(
-                self._models,
-                lambda model, timeout_ms: self._generate_text(model, prompt, schema, timeout_ms),
+                self._targets,
+                lambda target, timeout_ms: self._generate_text(target, prompt, schema, timeout_ms),
                 budget_s=self.BUDGET_S, per_call_ms=self.PER_CALL_MS, max_backoff_s=self.MAX_BACKOFF_S,
                 sleep=self._sleep, now=self._now,
             )
@@ -304,10 +315,17 @@ def recognizer_models() -> list[str]:
     return _dedupe([settings.gemini_model, settings.gemini_fallback_model])
 
 
+def recognizer_keys() -> list[str]:
+    """要輪替的金鑰清單：優先用 GEMINI_API_KEYS（逗號分隔，多把免費金鑰攤額度），否則單把 GEMINI_API_KEY。"""
+    if settings.gemini_api_keys.strip():
+        return _dedupe(settings.gemini_api_keys.split(","))
+    return _dedupe([settings.gemini_api_key])
+
+
 def get_recognizer() -> Recognizer:
     global _recognizer
     if _recognizer is None:
-        _recognizer = GeminiRecognizer(settings.gemini_api_key, recognizer_models())
+        _recognizer = GeminiRecognizer(recognizer_keys(), recognizer_models())
     return _recognizer
 
 
