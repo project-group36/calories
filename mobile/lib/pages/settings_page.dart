@@ -49,17 +49,24 @@ class _SettingsPageState extends State<SettingsPage> {
     } catch (_) {}
   }
 
-  /// 新手教學的最後一層：把設定頁各選項亮出來簡短介紹，看完或略過都回首頁。
+  /// 新手教學的最後一層：把設定頁各選項亮出來簡短介紹。介紹完出現完成畫面（重看一次／開始使用）。
+  /// 回傳 true 給首頁表示「重看一次」，首頁會重跑整個教學。
   Future<void> _runTour() async {
     if (!mounted) return;
-    await showOnboardingTour(context, [
+    final ok = await showOnboardingTour(context, [
       TourStep(target: _kAccount, title: '帳號設定', body: '換頭像、改帳號名稱和密碼。'),
       TourStep(target: _kProfile, title: '個人資料', body: '填性別、生日、身高、體重，用來算基礎代謝。'),
       TourStep(target: _kHistory, title: '歷史紀錄', body: '用日／週／月看過去的熱量收支。'),
       TourStep(target: _kAdvice, title: '飲食建議', body: '分析近 7 天飲食，給你具體建議。'),
       TourStep(target: _kFormulas, title: '詳細資訊', body: 'App 用到的所有計算公式都在這裡。'),
-    ], lastLabel: '開始使用');
-    if (mounted) Navigator.of(context).pop(); // 回首頁，教學結束
+    ]); // 每一步都是「下一步」，最後一步也是
+    if (!mounted) return;
+    if (!ok) {
+      Navigator.of(context).pop(false); // 按略過：直接結束
+      return;
+    }
+    final again = await showTourFinish(context); // 完成畫面：重看一次／開始使用
+    if (mounted) Navigator.of(context).pop(again);
   }
 
   Future<void> _go(Widget page) async {
