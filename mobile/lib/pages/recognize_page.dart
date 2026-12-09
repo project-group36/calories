@@ -52,7 +52,9 @@ class _RecognizePageState extends State<RecognizePage> {
   }
 
   Future<void> _takePhoto() async {
-    final file = await ImagePicker().pickImage(source: ImageSource.camera, maxWidth: 1024, imageQuality: 80);
+    // 768px：Gemini 以 768×768 為一格計 token，縮到一格內可省約 7 成圖片 token，辨識食物畫質也夠
+    final file = await ImagePicker().pickImage(
+        source: ImageSource.camera, maxWidth: 768, maxHeight: 768, imageQuality: 80);
     if (file == null) {
       if (mounted && _image == null) Navigator.of(context).pop(); // 沒拍就返回 ③，不存資料
       return;
