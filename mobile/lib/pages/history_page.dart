@@ -4,15 +4,12 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../models.dart';
-import '../onboarding.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
 /// ⑩ 歷史紀錄：日／週／月。彙總由後端 /history 計算，這裡只負責畫。
 class HistoryPage extends StatefulWidget {
-  const HistoryPage({super.key, this.tour = false});
-  /// 新手教學模式：介紹完自動回上一頁。
-  final bool tour;
+  const HistoryPage({super.key});
   @override
   State<HistoryPage> createState() => _HistoryPageState();
 }
@@ -31,19 +28,6 @@ class _HistoryPageState extends State<HistoryPage> {
   void initState() {
     super.initState();
     _load();
-    if (widget.tour) {
-      startPageTour(this, () => [
-            TourPart([
-              TourStep(target: _kUnits, title: '日／週／月', body: '切換用一天、一週或一個月來看。'),
-              TourStep(
-                target: _kChart,
-                title: '收支圖表',
-                body: '綠色往上是攝取、紅色往下是消耗，黑點是當天淨熱量。左右箭頭可以換到前後一段時間。',
-              ),
-              TourStep(target: _kSummary, title: '累計與平均', body: '這段時間累計的淨熱量，以及平均每天多少。'),
-            ]),
-          ]);
-    }
   }
 
   Future<void> _load() async {

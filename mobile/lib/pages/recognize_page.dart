@@ -5,7 +5,6 @@ import 'package:image_picker/image_picker.dart';
 
 import '../api.dart';
 import '../models.dart';
-import '../onboarding.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
@@ -13,9 +12,7 @@ import '../widgets.dart';
 /// 品名、熱量、補充欄位都可以改；「更新評估」會帶著補充資訊重新請 AI 估算；「完成」才存檔。
 /// 照片只送到後端辨識，不儲存。
 class RecognizePage extends StatefulWidget {
-  const RecognizePage({super.key, this.tour = false});
-  /// 新手教學模式：不開相機，顯示一筆範例結果介紹畫面，介紹完自動回首頁，不會存任何資料。
-  final bool tour;
+  const RecognizePage({super.key});
   @override
   State<RecognizePage> createState() => _RecognizePageState();
 }
@@ -51,21 +48,6 @@ class _RecognizePageState extends State<RecognizePage> {
   @override
   void initState() {
     super.initState();
-    if (widget.tour) {
-      _items = [
-        _EditableItem(RecognizedItem.fromJson(const {
-          'name': '波霸奶茶', 'kcal': 350, 'portion': '1 杯', 'is_drink': true,
-          'store': '細鳳果茶', 'sweetness': '半糖', 'ice': '少冰', 'source': 'campus_db',
-        })),
-      ];
-      startPageTour(this, () => [
-            TourPart([
-              TourStep(target: _kItem, title: '辨識結果（範例）', body: '拍照後 AI 列出品名和熱量，都可以直接修改；飲料還能選甜度和冰塊。'),
-              TourStep(target: _kActions, title: '更新評估與完成', body: '補上店家、份量後按「更新評估」重新估算；確認沒問題按「完成」存進明細。'),
-            ]),
-          ]);
-      return;
-    }
     WidgetsBinding.instance.addPostFrameCallback((_) => _takePhoto());
   }
 
@@ -143,19 +125,14 @@ class _RecognizePageState extends State<RecognizePage> {
     final img = _image;
     return Scaffold(
       appBar: AppBar(title: const Text('辨識結果')),
-      body: img == null && !widget.tour
+      body: img == null
           ? const Center(child: Text('開啟相機中…', style: TextStyle(color: AppColors.muted)))
           : ListView(padding: const EdgeInsets.all(16), children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(20),
                 child: AspectRatio(
                   aspectRatio: 4 / 3,
-                  child: img == null
-                      ? Container(
-                          color: AppColors.soft,
-                          child: const Icon(Icons.local_drink_outlined, size: 56, color: AppColors.muted),
-                        )
-                      : Image.memory(img, fit: BoxFit.cover),
+                  child: Image.memory(img, fit: BoxFit.cover),
                 ),
               ),
               const SizedBox(height: 14),

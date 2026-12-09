@@ -127,28 +127,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) => _runTour());
   }
 
-  /// 首頁介紹完，依序帶使用者點進拍照、新增、運動、設定，各頁介紹完自動回到首頁。
-  /// 任何一步按「略過」或返回鍵就結束；不論看完或略過都記錄為已看過。
+  /// 簡短的首頁導覽：只點出主要功能，不深入每一頁。看完或略過都記錄為已看過。
   Future<void> _runTour() async {
     if (!mounted) return;
-    await runTourParts(context, [
-      TourPart([
-        const TourStep(title: '歡迎使用 Calories App', body: '花 30 秒認識一下各個按鈕。'),
-        TourStep(target: _kRing, title: '今日收支', body: '綠色是攝取、紅色是消耗，中間是淨熱量。吃多了會提示約要跑幾公里才消耗完。'),
-        TourStep(target: _kDaily, title: '基礎代謝與步數', body: '身體一整天自然消耗的熱量會隨時間累加，走路的步數也會自動換算成熱量。'),
-        TourStep(target: _kList, title: '明細', body: '今天的每一筆紀錄。點一下可以修改（跑步紀錄會打開運動結果），向左滑可以刪除。'),
-        TourStep(target: _kCamera, tapTarget: true, title: '拍照辨識', body: '拍下餐點，AI 會估算品名和熱量。'),
-      ], open: () => const RecognizePage(tour: true)),
-      TourPart([
-        TourStep(target: _kAdd, tapTarget: true, title: '手動新增', body: '自己輸入吃了什麼，或運動消耗了多少熱量。'),
-      ], open: () => const EntryPage(initialTab: 0, tour: true)),
-      TourPart([
-        TourStep(target: _kSport, tapTarget: true, title: '去運動', body: '開始記錄一次運動。'),
-      ], open: () => const SportPage(tour: true)),
-      TourPart([
-        TourStep(target: _kSettings, tapTarget: true, title: '設定', body: '個人資料、歷史紀錄和帳號都在這裡。'),
-      ], open: () => const SettingsPage(tour: true)),
-    ]);
+    await showOnboardingTour(context, [
+      const TourStep(title: '歡迎使用 Calories App', body: '花 20 秒認識主要功能。'),
+      TourStep(target: _kRing, title: '今日收支', body: '綠色攝取、紅色消耗，中間是淨熱量。'),
+      TourStep(target: _kList, title: '明細', body: '今天的每一筆紀錄。點一下修改，向左滑刪除。'),
+      TourStep(target: _kCamera, title: '下方三顆按鈕', body: '左：拍照辨識食物；中：手動新增；右：跑步、騎車、游泳。'),
+      TourStep(target: _kSettings, title: '設定', body: '個人資料、歷史紀錄、飲食建議都在這裡。'),
+    ], lastLabel: '開始使用');
     await Onboarding.markDone();
     _refresh();
     await _askInstallHealthConnect(); // 教學結束後才提醒安裝 Health Connect

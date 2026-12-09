@@ -2,17 +2,14 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../models.dart';
-import '../onboarding.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'home_page.dart';
 
 /// ⑨ 個人資料：性別、生日、身高、體重。BMI 與基礎代謝由後端計算後顯示。
 class ProfilePage extends StatefulWidget {
-  const ProfilePage({super.key, this.firstTime = false, this.tour = false});
+  const ProfilePage({super.key, this.firstTime = false});
   final bool firstTime;
-  /// 新手教學模式：介紹完自動回上一頁。
-  final bool tour;
   @override
   State<ProfilePage> createState() => _ProfilePageState();
 }
@@ -34,15 +31,6 @@ class _ProfilePageState extends State<ProfilePage> {
     Api.instance.me().then(_apply).catchError((Object e) {
       if (mounted) showError(context, e);
     });
-    if (widget.tour) {
-      startPageTour(this, () => [
-            TourPart([
-              TourStep(target: _kForm, title: '輸入資料', body: '在這裡填性別、生日、身高和體重。'),
-              TourStep(target: _kStats, title: 'BMI 與基礎代謝', body: '依你的資料自動算出 BMI、體位分類和每天的基礎代謝。'),
-              TourStep(target: _kSave, title: '儲存', body: '改完按「完成」儲存，首頁的基礎代謝也會跟著更新。'),
-            ]),
-          ]);
-    }
   }
 
   void _apply(Profile p) {

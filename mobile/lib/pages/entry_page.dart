@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../models.dart';
-import '../onboarding.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'recognize_page.dart';
@@ -11,11 +10,9 @@ import 'sport_page.dart';
 /// ③ 攝取熱量輸入、④ 消耗熱量輸入。左右滑動切換，共用數字鍵盤。
 /// 從首頁點明細進來時 [editing] 帶入原資料，按 OK 會修改而不是新增。
 class EntryPage extends StatefulWidget {
-  const EntryPage({super.key, required this.initialTab, this.editing, this.tour = false});
+  const EntryPage({super.key, required this.initialTab, this.editing});
   final int initialTab; // 0 攝取、1 消耗
   final Entry? editing;
-  /// 新手教學模式：介紹完就自動回首頁。
-  final bool tour;
   @override
   State<EntryPage> createState() => _EntryPageState();
 }
@@ -41,16 +38,6 @@ class _EntryPageState extends State<EntryPage> {
     _load();
     // 品名輸入框取得/失去焦點時，切換數字鍵盤的顯示
     _nameFocus.addListener(() => setState(() {}));
-    if (widget.tour) {
-      startPageTour(this, () => [
-            TourPart([
-            TourStep(target: _kTabs, title: '攝取／消耗', body: '切換要記錄吃的東西還是運動消耗，也可以左右滑動畫面切換。'),
-            TourStep(target: _kList, title: '今天的紀錄', body: '列出今天這一類的紀錄。點一下帶進下方修改，向左滑可以刪除。'),
-            TourStep(target: _kInput, title: '輸入名稱和熱量', body: '先打品名，再用鍵盤輸入大卡數，按 OK 存進明細。'),
-            TourStep(target: _kPad, title: '快捷鍵', body: '鍵盤左下角在「攝取」是拍照、在「消耗」是去運動。'),
-            ]),
-          ]);
-    }
   }
 
   @override

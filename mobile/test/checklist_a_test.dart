@@ -983,81 +983,29 @@ void main() {
   group('新手教學', () {
     Future<void> next(WidgetTester tester) => tapText(tester, '下一步');
 
-    testWidgets('第一次進首頁：介紹首頁 → 帶進拍照、新增、運動、設定各頁 → 回首頁，之後不再出現', (tester) async {
+    testWidgets('第一次進首頁：簡短介紹主要功能，看完後回首頁，之後不再出現', (tester) async {
       SharedPreferences.setMockInitialValues({}); // 第一次開 App
       backend.addUser('test.user1', 'abc12345', complete: true);
       await runApp(tester, () async {
         await Api.instance.login('test.user1', 'abc12345');
         await launch(tester);
 
+        // 單一覆蓋層、幾個簡短步驟，不再帶進每一頁
         expect(find.text('歡迎使用 Calories App'), findsOneWidget);
         expect(find.text('略過'), findsOneWidget);
         await next(tester);
         expect(find.text('今日收支'), findsOneWidget);
         await next(tester);
-        expect(find.text('基礎代謝與步數'), findsOneWidget);
-        await next(tester);
         expect(find.text('明細'), findsWidgets);
         await next(tester);
-
-        // 拍照：直接點亮起來的按鈕進去；教學模式不開相機，顯示範例
-        expect(find.text('點亮起來的按鈕進去看看'), findsOneWidget);
-        await tester.tapAt(tester.getCenter(find.byIcon(Icons.photo_camera_outlined)));
-        await tester.pumpAndSettle();
-        expect(find.text('辨識結果（範例）'), findsOneWidget);
-        expect(find.text('波霸奶茶'), findsOneWidget);
-        expect(picker.calls, 0);
+        expect(find.text('下方三顆按鈕'), findsOneWidget);
         await next(tester);
-        expect(find.text('更新評估與完成'), findsOneWidget);
-        await next(tester);
-
-        // 回首頁 → 新增（用「下一步」進去）
-        expect(find.text('手動新增'), findsOneWidget);
-        await next(tester);
-        for (final title in ['攝取／消耗', '今天的紀錄', '輸入名稱和熱量', '快捷鍵']) {
-          expect(find.text(title), findsOneWidget);
-          await next(tester);
-        }
-
-        // 去運動 → 選擇運動 → 跑步頁（不要求定位）→ 運動結果（範例）→ 一路回首頁
-        expect(find.text('去運動'), findsOneWidget);
-        await next(tester);
-        expect(find.text('跑步'), findsWidgets);
-        await next(tester);
-        expect(find.text('運動紀錄'), findsWidgets);
-        await next(tester);
-        expect(find.text('開始跑步'), findsOneWidget);
-        await next(tester);
-        expect(find.text('運動結果（範例）'), findsOneWidget);
-        expect(find.text('1.62'), findsOneWidget);
-        await next(tester);
-        expect(find.text('路線地圖'), findsOneWidget);
-        await next(tester);
-        // 直接回首頁：跑步頁、選擇運動頁已經一起關掉
-        expect(find.text('今日熱量收支'), findsOneWidget);
-        expect(find.text('選擇運動'), findsNothing);
-        expect(find.text('運動結果'), findsNothing);
-
-        // 設定 → 帳號設定頁 → 個人資料頁 → 公式頁 → 登出
         expect(find.text('設定'), findsOneWidget);
-        await tester.tapAt(tester.getCenter(find.byIcon(Icons.settings_outlined)));
-        await tester.pumpAndSettle();
-        for (final title in [
-          '帳號設定', '換頭像', '帳號與密碼', // 帳號設定頁
-          '個人資料', '輸入資料', 'BMI 與基礎代謝', '儲存', // 個人資料頁
-          '歷史紀錄', '日／週／月', '收支圖表', '累計與平均', // 歷史紀錄頁
-          '詳細資訊', '計算公式', // 公式頁
-        ]) {
-          expect(find.text(title), findsWidgets, reason: title);
-          await next(tester);
-        }
-        expect(find.text('登出目前的帳號。介紹到這裡，開始使用吧！'), findsOneWidget);
         await tapText(tester, '開始使用');
 
-        // 回到首頁、教學結束、沒有存任何資料
+        // 回到首頁、教學結束
         expect(find.text('今日熱量收支'), findsOneWidget);
         expect(find.text('下一步'), findsNothing);
-        expect(find.text('波霸奶茶'), findsNothing); // 拍照頁的範例沒有被存進明細
         expect((await SharedPreferences.getInstance()).getBool('onboarding_done_v1_1'), isTrue);
 
         await launch(tester); // 重開 App
@@ -1065,16 +1013,13 @@ void main() {
       });
     });
 
-    testWidgets('在別的頁面按略過：回到首頁，之後不再出現', (tester) async {
+    testWidgets('按略過：回到首頁，之後不再出現', (tester) async {
       SharedPreferences.setMockInitialValues({});
       backend.addUser('test.user1', 'abc12345', complete: true);
       await runApp(tester, () async {
         await Api.instance.login('test.user1', 'abc12345');
         await launch(tester);
-        for (var i = 0; i < 5; i++) {
-          await next(tester); // 走到拍照頁的範例
-        }
-        expect(find.text('辨識結果（範例）'), findsOneWidget);
+        await next(tester); // 走一步再略過
         await tapText(tester, '略過');
 
         expect(find.text('今日熱量收支'), findsOneWidget);

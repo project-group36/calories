@@ -2,19 +2,16 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../models.dart';
-import '../onboarding.dart';
 import '../route_map.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
 /// ⑫ 運動結果。跑完直接帶入 [activity]；從列表或首頁明細進來時用 [activityId] 讀取。
 class RunResultPage extends StatefulWidget {
-  const RunResultPage({super.key, this.activity, this.activityId, this.tour = false})
+  const RunResultPage({super.key, this.activity, this.activityId})
       : assert(activity != null || activityId != null);
   final Activity? activity;
   final int? activityId;
-  /// 新手教學模式：介紹完自動回上一頁。
-  final bool tour;
 
   @override
   State<RunResultPage> createState() => _RunResultPageState();
@@ -26,23 +23,6 @@ class _RunResultPageState extends State<RunResultPage> {
 
   Activity? get activity => widget.activity;
   int? get activityId => widget.activityId;
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.tour) {
-      startPageTour(this, () => [
-            TourPart([
-              TourStep(
-                target: _kStats,
-                title: '運動結果（範例）',
-                body: '距離、時間、消耗熱量和累計爬升，上坡會多算熱量。跑完也會自動加進首頁明細。',
-              ),
-              TourStep(target: _kMap, title: '路線地圖', body: '路線依配速上色：越慢越偏黃、越快越偏紅，並標出每公里。'),
-            ]),
-          ], backToHome: true); // 跑步介紹完直接回首頁，不一頁一頁退回去
-    }
-  }
 
   @override
   Widget build(BuildContext context) => Scaffold(

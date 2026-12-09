@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../models.dart';
-import '../onboarding.dart';
 import '../theme.dart';
 import 'run_page.dart';
 import 'run_result_page.dart';
@@ -9,27 +8,13 @@ import 'swim_page.dart';
 
 /// ⑤ 選擇運動：跑步、騎車（都有 GPS 地圖）、游泳（計時 + 強度）。
 class SportPage extends StatefulWidget {
-  const SportPage({super.key, this.tour = false});
-  /// 新手教學模式：介紹完就自動回首頁，不會開始跑步。
-  final bool tour;
+  const SportPage({super.key});
   @override
   State<SportPage> createState() => _SportPageState();
 }
 
 class _SportPageState extends State<SportPage> {
   final _kRun = GlobalKey();
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.tour) {
-      startPageTour(this, () => [
-            TourPart([
-              TourStep(target: _kRun, tapTarget: true, title: '跑步', body: '用 GPS 記錄跑步路線，並依距離、速度和坡度計算消耗。'),
-            ], open: () => const RunPage(tour: true)),
-          ]);
-    }
-  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
