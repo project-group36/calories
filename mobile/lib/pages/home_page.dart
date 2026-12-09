@@ -36,6 +36,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   final _kDaily = GlobalKey();
   final _kList = GlobalKey();
   final _kCamera = GlobalKey();
+  final _kFabs = GlobalKey();
   final _kAdd = GlobalKey();
   final _kSport = GlobalKey();
 
@@ -134,7 +135,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       const TourStep(title: '歡迎使用 Calories App', body: '花 30 秒認識主要功能。'),
       TourStep(target: _kRing, title: '今日收支', body: '綠色攝取、紅色消耗，中間是淨熱量。'),
       TourStep(target: _kList, title: '明細', body: '今天的每一筆紀錄。點一下修改，向左滑刪除。'),
-      TourStep(target: _kCamera, title: '下方三顆按鈕', body: '左：拍照辨識食物；中：手動新增；右：跑步、騎車、游泳。'),
+      TourStep(target: _kFabs, title: '下方三顆按鈕', body: '左：拍照辨識食物；中：手動新增；右：跑步、騎車、游泳。'),
       TourStep(target: _kSettings, title: '設定', body: '點進去看看裡面有什麼。'),
     ], lastLabel: '進設定看看');
     // 看完首頁（沒按略過）就進設定頁再介紹一層，深度到這層為止
@@ -169,6 +170,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     return Scaffold(
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       floatingActionButton: Padding(
+        key: _kFabs, // 新手教學要框住整排三顆按鈕
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           FloatingActionButton(
