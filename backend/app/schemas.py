@@ -184,6 +184,65 @@ class BurnUpdate(BaseModel):
     kcal: float | None = Field(default=None, ge=0, le=10000)
 
 
+# ---------- 每日熱量提醒 ----------
+def _non_negative_int(label: str):
+    def check(v: object) -> int:
+        try:
+            n = int(v)  # type: ignore[arg-type]
+        except (TypeError, ValueError):
+            raise ValueError(f"{label}需為 0 或正整數")
+        if n < 0:
+            raise ValueError(f"{label}需為 0 或正整數")
+        return n
+
+    return check
+
+
+def _check_minute(v: object) -> int:
+    try:
+        n = int(v)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        raise ValueError("提醒時間不正確")
+    if not 0 <= n < 1440:
+        raise ValueError("提醒時間需在 0 到 1439 分之間")
+    return n
+
+
+class ReminderPreferenceIn(BaseModel):
+    deficit: int  # 赤字上限（≥0）
+    surplus: int  # 盈餘上限（≥0）
+    minute: int  # 台北時間當天第幾分鐘提醒（0..1439）
+
+    _deficit = field_validator("deficit", mode="before")(_non_negative_int("赤字上限"))
+    _surplus = field_validator("surplus", mode="before")(_non_negative_int("盈餘上限"))
+    _minute = field_validator("minute", mode="before")(_check_minute)
+
+
+class ReminderPreferenceOut(BaseModel):
+    enabled: bool  # 有沒有設定提醒
+    deficit: int | None = None
+    surplus: int | None = None
+    minute: int | None = None
+
+
+class ReminderStatusOut(BaseModel):
+    enabled: bool  # 有沒有設定提醒；沒有時其餘欄位為 None
+    net: int | None = None
+    state: Literal["surplus", "deficit", "balanced"] | None = None
+    title: str | None = None
+    out_of_range: bool | None = None
+    warning: str | None = None
+    note: str | None = None
+    due: bool | None = None  # 今天是否已到提醒時間
+    shown_today: bool | None = None  # 今天是否已提醒過
+    pending: bool | None = None  # 現在是否該顯示（已到時間且今天還沒提醒）
+
+
+class ReminderAckOut(BaseModel):
+    ok: bool  # 有沒有成功標記（沒有設定提醒時為 False）
+    last_shown_day: date | None = None
+
+
 class LogOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int

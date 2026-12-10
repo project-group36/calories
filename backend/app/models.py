@@ -97,6 +97,20 @@ class Activity(Base):
     user: Mapped[User] = relationship()
 
 
+class ReminderPreference(Base):
+    """每日熱量提醒設定。門檻判斷與提醒文字都在後端算（services/reminder.py），
+    App 只負責前景排程與顯示。一個使用者一筆（user_id 為主鍵）。"""
+
+    __tablename__ = "reminder_preferences"
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    deficit: Mapped[int] = mapped_column(Integer)  # 赤字上限（≥0）：淨熱量低於 −deficit 就算超出
+    surplus: Mapped[int] = mapped_column(Integer)  # 盈餘上限（≥0）：淨熱量高於 +surplus 就算超出
+    minute: Mapped[int] = mapped_column(Integer)  # 台北時間當天第幾分鐘提醒（0..1439）
+    last_shown_day: Mapped[date | None] = mapped_column(Date)  # 最後一次顯示提醒的台北日期（跨裝置去重）
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+
 class CampusFood(Base):
     __tablename__ = "campus_foods"
 

@@ -32,8 +32,6 @@ class CalorieApp extends StatefulWidget {
 }
 
 class _CalorieAppState extends State<CalorieApp> {
-  static const _darkModeKey = 'appearance.darkMode';
-  late bool _darkMode = widget.preferences?.getBool(_darkModeKey) ?? false;
   DailyCalorieReminder? _reminder;
 
   @override
@@ -49,11 +47,6 @@ class _CalorieAppState extends State<CalorieApp> {
     super.dispose();
   }
 
-  Future<void> _setDarkMode(bool enabled) async {
-    setState(() => _darkMode = enabled);
-    await widget.preferences?.setBool(_darkModeKey, enabled);
-  }
-
   @override
   Widget build(BuildContext context) => MaterialApp(
         title: '熱量收支',
@@ -61,12 +54,6 @@ class _CalorieAppState extends State<CalorieApp> {
         navigatorObservers: [if (_reminder != null) _reminder!],
         debugShowCheckedModeBanner: false,
         theme: buildTheme(),
-        darkTheme: buildTheme(brightness: Brightness.dark),
-        themeMode: _darkMode ? ThemeMode.dark : ThemeMode.light,
-        builder: (context, child) => AppearanceSettings(
-          onDarkModeChanged: _setDarkMode,
-          child: child!,
-        ),
         scrollBehavior: const AppScrollBehavior(),
         locale: const Locale('zh', 'TW'),
         supportedLocales: const [Locale('zh', 'TW')],

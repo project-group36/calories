@@ -46,11 +46,7 @@ class AppPalette {
       chartIntake,
       chartBurn;
 
-  static AppPalette of(BuildContext context) =>
-      forBrightness(Theme.of(context).brightness);
-
-  static AppPalette forBrightness(Brightness brightness) =>
-      brightness == Brightness.dark ? dark : light;
+  static AppPalette of(BuildContext context) => light;
 
   static const light = AppPalette(
     ground: AppColors.ground,
@@ -67,31 +63,14 @@ class AppPalette {
     chartIntake: Color(0xFFCFE6A6),
     chartBurn: Color(0xFFF6C3BC),
   );
-
-  static const dark = AppPalette(
-    ground: Color(0xFF151A13),
-    card: Color(0xFF20271D),
-    line: Color(0xFF414D39),
-    ink: Color(0xFFEDF3E9),
-    muted: Color(0xFFABB9A4),
-    limeSoft: Color(0xFF314522),
-    limeInk: Color(0xFFBBE578),
-    red: Color(0xFFFF9B91),
-    redSoft: Color(0xFF492C29),
-    soft: Color(0xFF2A3527),
-    onInk: Color(0xFF15170F),
-    chartIntake: Color(0xFF71964E),
-    chartBurn: Color(0xFFB76D64),
-  );
 }
 
-ThemeData buildTheme({Brightness brightness = Brightness.light}) {
-  final colors = AppPalette.forBrightness(brightness);
+ThemeData buildTheme() {
+  const colors = AppPalette.light;
   final base = ThemeData(
     useMaterial3: true,
     colorScheme: ColorScheme.fromSeed(
       seedColor: AppColors.lime,
-      brightness: brightness,
       surface: colors.ground,
       onSurface: colors.ink,
     ),
@@ -136,18 +115,4 @@ ThemeData buildTheme({Brightness brightness = Brightness.light}) {
 
 extension AppPaletteContext on BuildContext {
   AppPalette get appColors => AppPalette.of(this);
-}
-
-class AppearanceSettings extends InheritedWidget {
-  const AppearanceSettings(
-      {super.key, required this.onDarkModeChanged, required super.child});
-
-  final ValueChanged<bool> onDarkModeChanged;
-
-  static AppearanceSettings? maybeOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<AppearanceSettings>();
-
-  @override
-  bool updateShouldNotify(AppearanceSettings oldWidget) =>
-      oldWidget.onDarkModeChanged != onDarkModeChanged;
 }
