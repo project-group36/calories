@@ -24,7 +24,7 @@ class _DailyReminderPageState extends State<DailyReminderPage> {
   late final _surplus = TextEditingController(text: _saved?.surplus.toString());
   late TimeOfDay? _time = _saved == null
       ? null
-      : TimeOfDay(hour: _saved!.minute ~/ 60, minute: _saved!.minute % 60);
+      : TimeOfDay(hour: _saved.minute ~/ 60, minute: _saved.minute % 60);
   bool _saving = false;
 
   @override

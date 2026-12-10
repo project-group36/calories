@@ -125,7 +125,9 @@ class DailyCalorieReminder extends NavigatorObserver
           !nav.mounted ||
           _currentUserId() != user ||
           _day(checkedAt) != day ||
-          checkedAt.isBefore(due)) return;
+          checkedAt.isBefore(due)) {
+        return;
+      }
       final latest = DailyReminderSettings.read(preferences, user);
       if (latest == null || latest.minute != settings.minute) return;
       if (summary.date != day) {
