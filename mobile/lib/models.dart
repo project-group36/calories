@@ -52,7 +52,8 @@ class Entry {
 
 class Summary {
   Summary.fromJson(Map<String, dynamic> j)
-      : intake = _d(j['intake']),
+      : date = j['date'] as String?,
+        intake = _d(j['intake']),
         burn = _d(j['burn']),
         net = _d(j['net']),
         bmr = _d(j['bmr']),
@@ -65,6 +66,7 @@ class Summary {
             (j['equivalent_swim_min'] as Map?)?.map((k, v) => MapEntry(k as String, _d(v))) ?? const {},
         profileComplete = j['profile_complete'],
         entries = (j['entries'] as List).map((e) => Entry.fromJson(e)).toList();
+  final String? date; // 後端的台北日期 YYYY-MM-DD
   final double intake, burn, net, bmr, stepsKcal, equivalentRunKm;
   final double equivalentCycleKm; // 換算成騎車要幾公里
   final Map<String, double> equivalentSwimMin; // 換算成游泳各強度要幾分鐘

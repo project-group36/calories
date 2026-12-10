@@ -71,7 +71,7 @@ class _AuthPageState extends State<AuthPage> {
           FilledButton(
             onPressed: _busy ? null : _submit,
             child: _busy
-                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                ? SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: context.appColors.onInk))
                 : Text(register ? '註冊' : '登入'),
           ),
         ]),
@@ -82,7 +82,7 @@ class _AuthPageState extends State<AuthPage> {
   Widget _field(String label, TextEditingController c, {bool isPassword = false, String? hint}) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.muted)),
+          Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.appColors.muted)),
           const SizedBox(height: 4),
           TextField(
             controller: c,
@@ -93,7 +93,7 @@ class _AuthPageState extends State<AuthPage> {
             decoration: isPassword
                 ? InputDecoration(
                     suffixIcon: IconButton(
-                      icon: Icon(_showPassword ? Icons.visibility_off : Icons.visibility, color: AppColors.muted),
+                      icon: Icon(_showPassword ? Icons.visibility_off : Icons.visibility, color: context.appColors.muted),
                       tooltip: _showPassword ? '隱藏密碼' : '顯示密碼',
                       onPressed: () => setState(() => _showPassword = !_showPassword),
                     ),
@@ -102,7 +102,7 @@ class _AuthPageState extends State<AuthPage> {
           ),
           if (hint != null) ...[
             const SizedBox(height: 4),
-            Text(hint, style: const TextStyle(fontSize: 11, color: AppColors.muted)),
+            Text(hint, style: TextStyle(fontSize: 11, color: context.appColors.muted)),
           ],
         ],
       );

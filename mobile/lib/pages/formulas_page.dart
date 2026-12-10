@@ -27,7 +27,7 @@ class _FormulasPageState extends State<FormulasPage> {
                 Container(
                   margin: const EdgeInsets.only(bottom: 10),
                   padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(16)),
+                  decoration: BoxDecoration(color: context.appColors.card, borderRadius: BorderRadius.circular(16)),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(f.title, style: const TextStyle(fontWeight: FontWeight.w700)),
                     if (f.formula.isNotEmpty) ...[
@@ -35,12 +35,12 @@ class _FormulasPageState extends State<FormulasPage> {
                       Container(
                         width: double.infinity,
                         padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(color: AppColors.soft, borderRadius: BorderRadius.circular(8)),
+                        decoration: BoxDecoration(color: context.appColors.soft, borderRadius: BorderRadius.circular(8)),
                         child: Text(f.formula, style: const TextStyle(fontSize: 13, height: 1.5)),
                       ),
                     ],
                     const SizedBox(height: 6),
-                    Text(f.note, style: const TextStyle(fontSize: 12, color: AppColors.muted, height: 1.5)),
+                    Text(f.note, style: TextStyle(fontSize: 12, color: context.appColors.muted, height: 1.5)),
                   ]),
                 ),
             ]);

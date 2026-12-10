@@ -1014,6 +1014,7 @@ void main() {
         expect(find.text('今日熱量收支'), findsOneWidget);
         expect(find.text('下一步'), findsNothing);
         expect((await SharedPreferences.getInstance()).getBool('onboarding_done_v1_1'), isTrue);
+        expect((await SharedPreferences.getInstance()).getKeys().any((key) => key.startsWith('dailyReminder.')), isFalse);
 
         await launch(tester); // 重開 App
         expect(find.text('歡迎使用 Calories App'), findsNothing);

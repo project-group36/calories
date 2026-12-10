@@ -44,8 +44,8 @@ class _SportPageState extends State<SportPage> {
             open: () => const SwimPage(),
           ),
           const SizedBox(height: 12),
-          const Text('跑步、騎車依距離、速度與坡度計算；坡度來自內政部 20 公尺數值地形，全台皆可。游泳依強度與距離計算。',
-              style: TextStyle(fontSize: 12, color: AppColors.muted)),
+          Text('跑步、騎車依距離、速度與坡度計算；坡度來自內政部 20 公尺數值地形，全台皆可。游泳依強度與距離計算。',
+              style: TextStyle(fontSize: 12, color: context.appColors.muted)),
         ]),
       );
 
@@ -58,7 +58,7 @@ class _SportPageState extends State<SportPage> {
   }) =>
       Material(
         key: tileKey,
-        color: AppColors.card,
+        color: context.appColors.card,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
           side: const BorderSide(color: AppColors.lime, width: 2),
