@@ -21,6 +21,12 @@
    Remove-Item Env:DATABASE_URL
    ```
 
+## 用三把 Gemini 金鑰分攤辨識流量
+
+1. 在 Google AI Studio 建立金鑰，三把金鑰各用一個 Google Cloud 專案，並確認各專案有辨識模型的配額。
+2. 到 Render 的 **calories-api → Environment**，保留 `GEMINI_API_KEY`，並填入 `GEMINI_API_KEY_SECONDARY` 和 `GEMINI_API_KEY_TERTIARY`。有設定 `GEMINI_API_KEYS` 時，後端會優先使用該清單。
+3. 部署後用不同的食物照片測試，再到 AI Studio 的 **Usage** 依專案查看使用量。
+
 ## 打包 APK
 
 ```powershell

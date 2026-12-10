@@ -41,7 +41,9 @@ class Settings:
     jwt_secret: str = field(default_factory=lambda: os.getenv("JWT_SECRET", "dev-only-secret-change-me-in-production-0000"))
     jwt_expire_days: int = field(default_factory=lambda: int(os.getenv("JWT_EXPIRE_DAYS", "30")))
     gemini_api_key: str = field(default_factory=lambda: os.getenv("GEMINI_API_KEY", ""))
-    # 可選：用逗號列出多把免費金鑰輪替（各自額度分開算，尖峰時比較不會整個卡住）。沒設就用上面單把。
+    gemini_api_key_secondary: str = field(default_factory=lambda: os.getenv("GEMINI_API_KEY_SECONDARY", ""))
+    gemini_api_key_tertiary: str = field(default_factory=lambda: os.getenv("GEMINI_API_KEY_TERTIARY", ""))
+    # 可選：用逗號列出多把金鑰輪替。沒設就讀取上面的個別變數。
     gemini_api_keys: str = field(default_factory=lambda: os.getenv("GEMINI_API_KEYS", ""))
     # 同時最多幾個請求打 AI（其他排隊）；排隊最多等幾秒，等不到就回「稍後再試」。把尖峰攤平。
     ai_concurrency: int = field(default_factory=lambda: int(os.getenv("AI_CONCURRENCY", "3")))

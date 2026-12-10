@@ -4,6 +4,23 @@ import pytest
 from app.services import gemini
 
 
+@pytest.mark.parametrize(("key_list", "expected"), [
+    ("", ["first", "second", "third"]),
+    ("override,other", ["override", "other"]),
+])
+def test_recognizer_keys_accepts_individual_settings(monkeypatch, key_list, expected):
+    from dataclasses import replace
+
+    monkeypatch.setattr(gemini, "settings", replace(
+        gemini.settings,
+        gemini_api_keys=key_list,
+        gemini_api_key="first",
+        gemini_api_key_secondary="second",
+        gemini_api_key_tertiary="third",
+    ))
+    assert gemini.recognizer_keys() == expected
+
+
 class FakeError(Exception):
     def __init__(self, code):
         super().__init__(f"HTTP {code}")

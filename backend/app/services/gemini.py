@@ -318,10 +318,14 @@ def recognizer_models() -> list[str]:
 
 
 def recognizer_keys() -> list[str]:
-    """要輪替的金鑰清單：優先用 GEMINI_API_KEYS（逗號分隔，多把免費金鑰攤額度），否則單把 GEMINI_API_KEY。"""
+    """優先採用逗號分隔的 GEMINI_API_KEYS，留空時讀取個別金鑰。"""
     if settings.gemini_api_keys.strip():
         return _dedupe(settings.gemini_api_keys.split(","))
-    return _dedupe([settings.gemini_api_key])
+    return _dedupe([
+        settings.gemini_api_key,
+        settings.gemini_api_key_secondary,
+        settings.gemini_api_key_tertiary,
+    ])
 
 
 def get_recognizer() -> Recognizer:
