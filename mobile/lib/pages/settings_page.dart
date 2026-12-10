@@ -86,7 +86,6 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget build(BuildContext context) {
     final me = _me;
     final userId = Api.instance.userId;
-    final appearance = AppearanceSettings.maybeOf(context);
     return Scaffold(
       appBar: AppBar(title: const Text('設定')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
@@ -138,23 +137,6 @@ class _SettingsPageState extends State<SettingsPage> {
             ]),
           ),
         ),
-        if (appearance != null) ...[
-          const SizedBox(height: 16),
-          const SectionLabel('外觀'),
-          const SizedBox(height: 8),
-          AppCard(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Material(
-              type: MaterialType.transparency,
-              child: SwitchListTile(
-                secondary: const IconTile(Icons.dark_mode_outlined, positive: true),
-                title: const Text('深色模式', style: TextStyle(fontWeight: FontWeight.w600)),
-                value: Theme.of(context).brightness == Brightness.dark,
-                onChanged: appearance.onDarkModeChanged,
-              ),
-            ),
-          ),
-        ],
         const SizedBox(height: 12),
         AppCard(
           padding: const EdgeInsets.symmetric(horizontal: 4),
