@@ -13,7 +13,6 @@ from __future__ import annotations
 import argparse
 import sys
 import time
-from datetime import datetime
 from pathlib import Path
 
 import httpx
@@ -52,11 +51,14 @@ def test_home_and_manual(c: Client) -> None:
     print("── 首頁與手動新增 ──")
     s = c.summary()
     check("空白的一天沒有明細、攝取為 0", s["entries"] == [] and s["intake"] == 0, f"entries={len(s['entries'])} intake={s['intake']}")
-    check("累計基礎代謝 ≤ 全天基礎代謝，且大於 0", 0 < s["bmr"] <= s["bmr_daily"], f"bmr={s['bmr']} / 全天 {s['bmr_daily']}")
-    now = datetime.now()
-    frac = (now.hour * 3600 + now.minute * 60 + now.second) / 86400
-    expect = s["bmr_daily"] * frac
-    check("累計基礎代謝依時間比例累加", abs(s["bmr"] - expect) <= 5, f"實際 {s['bmr']}，依現在時間應約 {expect:.0f}")
+    # 註冊當天的基礎代謝從「建立帳號那一刻」才開始累加（見 backend/app/services/ledger.py 的 signup_day），
+    # 所以剛註冊的測試帳號一開始接近 0，過一分多鐘後要變多。
+    check("全天基礎代謝 > 0，累計值在 0 和全天之間", s["bmr_daily"] > 0 and 0 <= s["bmr"] <= s["bmr_daily"],
+          f"bmr={s['bmr']} / 全天 {s['bmr_daily']}")
+    check("剛註冊：累計基礎代謝從註冊時開始算（接近 0）", s["bmr"] <= 2, f"實際 {s['bmr']}")
+    time.sleep(90)  # 全天約 1250 kcal 時，90 秒約多 1.3 kcal，四捨五入後看得出來
+    later = c.summary()["bmr"]
+    check("累計基礎代謝隨時間增加", later > s["bmr"], f"{s['bmr']} → {later}")
 
     c.call("PUT", "/steps/today", json={"steps": 3000}).raise_for_status()
     food = c.call("POST", "/foods", json={"name": "雞腿便當", "kcal": 850}).json()
