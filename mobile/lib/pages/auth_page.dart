@@ -98,7 +98,8 @@ class _AuthPageState extends State<AuthPage> {
                       onPressed: () => setState(() => _showPassword = !_showPassword),
                     ),
                   )
-                : null,
+                // 不能寫 null：TextField 的 decoration 為 null 會連主題的底色、外框都拿掉，輸入框就看不見
+                : const InputDecoration(),
           ),
           if (hint != null) ...[
             const SizedBox(height: 4),
