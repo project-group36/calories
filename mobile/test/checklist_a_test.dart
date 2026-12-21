@@ -440,6 +440,25 @@ void main() {
       });
     });
 
+    testWidgets('Settings switches the dashboard to English', (tester) async {
+      backend.addUser('test.user1', 'abc12345', complete: true);
+      await runApp(tester, () async {
+        await Api.instance.login('test.user1', 'abc12345');
+        await launch(tester);
+        await tester.tap(find.byIcon(Icons.settings_outlined));
+        await tester.pumpAndSettle();
+        await tapText(tester, 'English');
+        expect(find.text('Settings'), findsOneWidget);
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        expect(find.text('Calorie balance'), findsOneWidget);
+        await tester.tap(find.byIcon(Icons.settings_outlined));
+        await tester.pumpAndSettle();
+        await tapText(tester, '繁體中文');
+        expect(find.text('設定'), findsOneWidget);
+      });
+    });
+
     testWidgets('A6+A7 錯誤密碼提示；大寫帳號可登入；重開 App 仍登入；登出回登入頁', (tester) async {
       backend.addUser('test.user1', 'abc12345', complete: true);
       await runApp(tester, () async {

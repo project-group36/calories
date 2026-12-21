@@ -1,3 +1,4 @@
+import 'package:calorie_app/language.dart';
 import 'package:flutter/material.dart';
 
 import '../api.dart';
@@ -79,7 +80,7 @@ class _EntryPageState extends State<EntryPage> {
     final kcal = double.tryParse(_amount);
     final name = _name.text.trim();
     if (name.isEmpty || kcal == null) {
-      showError(context, '請填寫品名和大卡數');
+      showError(context, tr.msgEnterANameAnd);
       return;
     }
     setState(() => _busy = true);
@@ -110,7 +111,7 @@ class _EntryPageState extends State<EntryPage> {
         title: SizedBox(
           key: _kTabs,
           width: 190,
-          child: Segmented(labels: const ['攝取', '消耗'], index: _tab, onChanged: _editing == null ? _switchTab : (_) {}),
+          child: Segmented(labels: [tr.msgIntake, tr.msgBurn], index: _tab, onChanged: _editing == null ? _switchTab : (_) {}),
         ),
       ),
       body: SafeArea(
@@ -136,7 +137,7 @@ class _EntryPageState extends State<EntryPage> {
                   child: OutlinedButton.icon(
                     onPressed: () => _nameFocus.unfocus(),
                     icon: const Icon(Icons.keyboard_hide_outlined),
-                    label: const Text('完成品名，輸入數字'),
+                    label: Text(tr.msgEnterCalories),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.ink,
                       minimumSize: const Size.fromHeight(56),
@@ -174,7 +175,7 @@ class _EntryPageState extends State<EntryPage> {
         _load();
       });
     }
-    return _roundKey(context.appColors.redSoft, Icon(Icons.directions_run, color: context.appColors.red, semanticLabel: '去運動'),
+    return _roundKey(context.appColors.redSoft, Icon(Icons.directions_run, color: context.appColors.red, semanticLabel: tr.msgExercise),
         () async {
       await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SportPage()));
       _load();
@@ -208,7 +209,7 @@ class _EntryPageState extends State<EntryPage> {
             textInputAction: TextInputAction.done, // 系統鍵盤的「完成」→ 收起、切回數字鍵盤
             onSubmitted: (_) => _nameFocus.unfocus(),
             decoration: InputDecoration(
-              hintText: _tab == 0 ? '品名（例：珍珠奶茶）' : '項目（例：羽球）',
+              hintText: _tab == 0 ? tr.msgFoodEGBubble : tr.msgActivityEGBadminton,
               filled: false,
               border: InputBorder.none,
               enabledBorder: InputBorder.none,
@@ -236,8 +237,8 @@ class _EntryPageState extends State<EntryPage> {
     final entries = s.entries.where((e) => food ? e.kind == 'food' : e.kind != 'food').toList();
     return ListView(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8), children: [
       if (!food) ...[
-        _autoRow(Icons.favorite_border, '基礎代謝', '自動累計', -s.bmr),
-        _autoRow(Icons.directions_walk, '步行 ${s.steps} 步', '自動計算', -s.stepsKcal),
+        _autoRow(Icons.favorite_border, tr.msgBasalMetabolism, tr.msgAccruedAutomatically, -s.bmr),
+        _autoRow(Icons.directions_walk, tr.msgWalkingSteps((s.steps).toString()), tr.msgAutomatic, -s.stepsKcal),
       ],
       for (final e in entries)
         Padding(
@@ -255,7 +256,7 @@ class _EntryPageState extends State<EntryPage> {
       if (food && entries.isEmpty)
         Padding(
           padding: const EdgeInsets.only(top: 24),
-          child: Text('今天還沒有攝取紀錄', textAlign: TextAlign.center, style: TextStyle(color: context.appColors.muted)),
+          child: Text(tr.msgNoMealsLoggedToday, textAlign: TextAlign.center, style: TextStyle(color: context.appColors.muted)),
         ),
     ]);
   }

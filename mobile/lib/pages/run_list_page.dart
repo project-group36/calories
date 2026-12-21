@@ -1,3 +1,4 @@
+import 'package:calorie_app/language.dart';
 import 'package:flutter/material.dart';
 
 import '../api.dart';
@@ -13,7 +14,7 @@ class RunListPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('近期活動')),
+        appBar: AppBar(title: Text(tr.msgRecentWorkouts)),
         body: FutureBuilder<List<Activity>>(
           future: Api.instance.runs(),
           builder: (context, snap) {
@@ -21,7 +22,7 @@ class RunListPage extends StatelessWidget {
             if (!snap.hasData) return const Center(child: CircularProgressIndicator());
             final runs = snap.data!;
             if (runs.isEmpty) {
-              return Center(child: Text('還沒有運動紀錄', style: TextStyle(color: context.appColors.muted)));
+              return Center(child: Text(tr.msgNoWorkoutsYet, style: TextStyle(color: context.appColors.muted)));
             }
             return ListView.separated(
               padding: const EdgeInsets.all(16),
@@ -41,7 +42,7 @@ class _RunCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = a.startedAt;
-    const weekdays = ['一', '二', '三', '四', '五', '六', '日'];
+    final weekdays = [tr.msgMon, tr.msgTue, tr.msgWed, tr.msgThu, tr.msgFri, tr.msgSat, tr.msgSun];
     return Material(
       color: context.appColors.card,
       borderRadius: BorderRadius.circular(18),
@@ -69,7 +70,7 @@ class _RunCard extends StatelessWidget {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('${a.typeName} · ${t.year}/${t.month}/${t.day}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                  Text('星期${weekdays[t.weekday - 1]} · ${hhmm(t)}', style: TextStyle(fontSize: 11, color: context.appColors.muted)),
+                  Text(tr.msgWorkoutDate((weekdays[t.weekday - 1]).toString(), (hhmm(t)).toString()), style: TextStyle(fontSize: 11, color: context.appColors.muted)),
                 ]),
               ),
               Icon(Icons.chevron_right, color: context.appColors.muted),
@@ -78,11 +79,11 @@ class _RunCard extends StatelessWidget {
             Row(children: [
               // 游泳有距離顯示公尺、沒距離顯示「—」；跑步、騎車顯示公里
               if (a.type == 'swim')
-                _stat(context, a.distanceKm > 0 ? '${(a.distanceKm * 1000).round()}' : '—', a.distanceKm > 0 ? '公尺' : '距離')
+                _stat(context, a.distanceKm > 0 ? '${(a.distanceKm * 1000).round()}' : '—', a.distanceKm > 0 ? tr.msgM : tr.msgDistance)
               else
-                _stat(context, a.distanceKm.toStringAsFixed(2), '公里'),
-              _stat(context, '${a.kcal.round()}', '卡路里', color: context.appColors.red),
-              _stat(context, duration(a.durationS), '時間'),
+                _stat(context, a.distanceKm.toStringAsFixed(2), tr.kilometers),
+              _stat(context, '${a.kcal.round()}', tr.msgCalories, color: context.appColors.red),
+              _stat(context, duration(a.durationS), tr.msgTime),
             ]),
           ]),
         ),

@@ -1,3 +1,4 @@
+import 'package:calorie_app/language.dart';
 import 'package:flutter/material.dart';
 
 import '../api.dart';
@@ -47,7 +48,7 @@ class _ProfilePageState extends State<ProfilePage> {
   Future<void> _save() async {
     final height = double.tryParse(_height.text), weight = double.tryParse(_weight.text);
     if (_gender == null || _birthday == null || height == null || weight == null) {
-      showError(context, '請填完性別、生日、身高、體重，才能計算基礎代謝');
+      showError(context, tr.msgFillInSexBirthday);
       return;
     }
     setState(() => _busy = true);
@@ -64,7 +65,7 @@ class _ProfilePageState extends State<ProfilePage> {
       if (widget.firstTime) {
         Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const HomePage()), (_) => false);
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('已儲存')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr.msgSaved)));
       }
     } catch (e) {
       if (mounted) showError(context, e);
@@ -87,46 +88,46 @@ class _ProfilePageState extends State<ProfilePage> {
   Widget build(BuildContext context) {
     final p = _profile;
     return Scaffold(
-      appBar: AppBar(title: const Text('個人資料'), automaticallyImplyLeading: !widget.firstTime),
+      appBar: AppBar(title: Text(tr.msgProfile), automaticallyImplyLeading: !widget.firstTime),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         if (widget.firstTime)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
-            child: Text('先填個人資料，才能計算你每天的基礎代謝。', style: TextStyle(color: context.appColors.muted)),
+            child: Text(tr.msgCompleteYourProfileToAlt, style: TextStyle(color: context.appColors.muted)),
           ),
         AppCard(
           key: _kForm,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
           child: Column(children: [
-            _row('性別', DropdownButton<String>(
+            _row(tr.msgSex, DropdownButton<String>(
               value: _gender,
-              hint: const Text('選擇'),
+              hint: Text(tr.msgSelect),
               underline: const SizedBox(),
-              items: const [
-                DropdownMenuItem(value: 'female', child: Text('女')),
-                DropdownMenuItem(value: 'male', child: Text('男')),
+              items: [
+                DropdownMenuItem(value: 'female', child: Text(tr.msgFemale)),
+                DropdownMenuItem(value: 'male', child: Text(tr.msgMale)),
               ],
               onChanged: (v) => setState(() => _gender = v),
             )),
-            _row('生日', TextButton(
+            _row(tr.msgBirthday, TextButton(
               onPressed: _pickBirthday,
-              child: Text(_birthday == null ? '選擇' : '${_birthday!.year}/${_birthday!.month}/${_birthday!.day}'),
+              child: Text(_birthday == null ? tr.msgSelect : '${_birthday!.year}/${_birthday!.month}/${_birthday!.day}'),
             )),
-            _row('身高', _numField(_height, 'cm')),
-            _row('體重', _numField(_weight, 'kg'), last: true),
+            _row(tr.msgHeight, _numField(_height, 'cm')),
+            _row(tr.msgWeight, _numField(_weight, 'kg'), last: true),
           ]),
         ),
         const SizedBox(height: 12),
         Row(key: _kStats, children: [
           Expanded(child: _stat('BMI', p?.bmi?.toStringAsFixed(1) ?? '—', p?.bmiCategory ?? '')),
           const SizedBox(width: 8),
-          Expanded(child: _stat('基礎代謝', p?.bmr?.round().toString() ?? '—', 'kcal／天')),
+          Expanded(child: _stat(tr.msgBasalMetabolism, p?.bmr?.round().toString() ?? '—', tr.msgKcalDay)),
         ]),
         const SizedBox(height: 12),
-        Text('年齡由生日自動換算。基礎代謝用 Mifflin-St Jeor 公式計算，可在「詳細資訊」查看。',
+        Text(tr.msgAgeIsCalculatedFrom,
             style: TextStyle(fontSize: 12, color: context.appColors.muted)),
         const SizedBox(height: 24),
-        FilledButton(key: _kSave, onPressed: _busy ? null : _save, child: const Text('完成')),
+        FilledButton(key: _kSave, onPressed: _busy ? null : _save, child: Text(tr.msgFinish)),
       ]),
     );
   }

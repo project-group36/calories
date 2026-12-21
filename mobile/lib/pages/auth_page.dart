@@ -1,3 +1,4 @@
+import 'package:calorie_app/language.dart';
 import 'package:flutter/material.dart';
 
 import '../api.dart';
@@ -41,10 +42,12 @@ class _AuthPageState extends State<AuthPage> {
 
   @override
   Widget build(BuildContext context) {
+    Localizations.localeOf(context);
     final register = _mode == 1;
     return Scaffold(
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.fromLTRB(20, 28, 20, 20), children: [
+          const Align(alignment: Alignment.centerRight, child: LanguageButton()),
           Row(children: [
             Container(
               width: 34, height: 34,
@@ -52,27 +55,27 @@ class _AuthPageState extends State<AuthPage> {
               child: const Icon(Icons.local_fire_department, size: 20),
             ),
             const SizedBox(width: 8),
-            const Text('熱量收支', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+            Text(tr.msgCalbalance, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
           ]),
           const SizedBox(height: 18),
-          Text(register ? '建立帳號，\n開始記錄每天的收支' : '歡迎回來',
+          Text(register ? tr.msgCreateAnAccountNto : tr.msgWelcomeBack,
               style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, height: 1.25)),
           const SizedBox(height: 18),
-          Segmented(labels: const ['登入', '註冊'], index: _mode, onChanged: (i) => setState(() => _mode = i)),
+          Segmented(labels: [tr.msgSignIn, tr.msgSignUp], index: _mode, onChanged: (i) => setState(() => _mode = i)),
           const SizedBox(height: 18),
           if (register) ...[
-            _field('名字', _name),
+            _field(tr.msgName, _name),
             const SizedBox(height: 12),
           ],
-          _field('帳號', _username, hint: register ? '1–30 字元，英文、數字、. 和 _（不分大小寫）' : null),
+          _field(tr.msgUsername, _username, hint: register ? tr.msgCharactersAZAndAlt : null),
           const SizedBox(height: 12),
-          _field('密碼', _password, isPassword: true, hint: register ? '8–64 碼，需同時有英文和數字' : null),
+          _field(tr.msgPassword, _password, isPassword: true, hint: register ? tr.msgCharactersWithLettersAnd : null),
           const SizedBox(height: 28),
           FilledButton(
             onPressed: _busy ? null : _submit,
             child: _busy
                 ? SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: context.appColors.onInk))
-                : Text(register ? '註冊' : '登入'),
+                : Text(register ? tr.msgSignUp : tr.msgSignIn),
           ),
         ]),
       ),
@@ -94,7 +97,7 @@ class _AuthPageState extends State<AuthPage> {
                 ? InputDecoration(
                     suffixIcon: IconButton(
                       icon: Icon(_showPassword ? Icons.visibility_off : Icons.visibility, color: context.appColors.muted),
-                      tooltip: _showPassword ? '隱藏密碼' : '顯示密碼',
+                      tooltip: _showPassword ? tr.msgHidePassword : tr.msgShowPassword,
                       onPressed: () => setState(() => _showPassword = !_showPassword),
                     ),
                   )

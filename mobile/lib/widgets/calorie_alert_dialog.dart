@@ -1,3 +1,4 @@
+import 'package:calorie_app/language.dart';
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
@@ -14,9 +15,9 @@ class CalorieAlertDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (title, icon) = switch (netKcal) {
-      > 0 => ('今日熱量收支為盈餘', Icons.trending_up_rounded),
-      < 0 => ('今日熱量收支為赤字', Icons.trending_down_rounded),
-      _ => ('今日熱量收支平衡', Icons.horizontal_rule_rounded),
+      > 0 => (tr.msgCalorieSurplusToday, Icons.trending_up_rounded),
+      < 0 => (tr.msgCalorieDeficitToday, Icons.trending_down_rounded),
+      _ => (tr.msgBalancedToday, Icons.horizontal_rule_rounded),
     };
     return AlertDialog(
       backgroundColor: context.appColors.card,
@@ -43,7 +44,7 @@ class CalorieAlertDialog extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(
-              '淨熱量 ${signedKcal(netKcal)} kcal',
+              tr.msgNetKcal((signedKcal(netKcal)).toString()),
               style: Theme.of(context).textTheme.titleMedium,
             ),
           ),
@@ -54,19 +55,19 @@ class CalorieAlertDialog extends StatelessWidget {
                 Icon(Icons.warning_amber_rounded, color: context.appColors.red),
                 const SizedBox(width: 8),
                 Expanded(
-                    child: Text('已超出你設定的區間',
+                    child: Text(tr.msgOutsideYourTargetRange,
                         style: TextStyle(color: context.appColors.red))),
               ],
             ),
           ],
           const SizedBox(height: 8),
-          const Text('這是截至目前的估算。你可以回首頁看看今天的飲食和活動是否已記完整。'),
+          Text(tr.msgThisEstimateReflectsYour),
         ],
       ),
       actions: [
         FilledButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('知道了'),
+          child: Text(tr.msgGotIt),
         ),
       ],
     );

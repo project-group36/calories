@@ -1,3 +1,4 @@
+import 'package:calorie_app/language.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -93,7 +94,7 @@ class _SwimPageState extends State<SwimPage> {
         // 失敗：碼表繼續走，可以再按一次完成
         _clock.start();
         _tick ??= Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
-        showError(context, '$e（可以再按一次完成）');
+        showError(context, tr.msgTapFinishToRetry((e).toString()));
         setState(() => _busy = false);
       }
     }
@@ -109,9 +110,9 @@ class _SwimPageState extends State<SwimPage> {
         builder: (context, setDialog) {
           final valid = (double.tryParse(controller.text) ?? 0) > 0;
           return AlertDialog(
-            title: const Text('這次游了多遠？'),
+            title: Text(tr.msgHowFarDidYou),
             content: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text('請輸入總距離，休息時間不會算進去，熱量才準確。\n不確定可以按「取消」回去繼續游。',
+              Text(tr.msgEnterTotalDistanceFor,
                   style: TextStyle(fontSize: 13, color: context.appColors.muted)),
               const SizedBox(height: 12),
               TextField(
@@ -120,14 +121,14 @@ class _SwimPageState extends State<SwimPage> {
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 onChanged: (_) => setDialog(() {}),
-                decoration: const InputDecoration(labelText: '總距離', suffixText: '公尺', isDense: true),
+                decoration: InputDecoration(labelText: tr.msgTotalDistance, suffixText: tr.msgM, isDense: true),
               ),
             ]),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(context, null), child: const Text('取消')),
+              TextButton(onPressed: () => Navigator.pop(context, null), child: Text(tr.msgCancel)),
               FilledButton(
                 onPressed: valid ? () => Navigator.pop(context, double.parse(controller.text)) : null,
-                child: const Text('完成'),
+                child: Text(tr.msgFinish),
               ),
             ],
           );
@@ -142,10 +143,10 @@ class _SwimPageState extends State<SwimPage> {
     return PopScope(
       canPop: !active,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) showError(context, '游泳記錄中，請先按「完成」');
+        if (!didPop) showError(context, tr.msgTapFinishBeforeLeavingAlt);
       },
       child: Scaffold(
-        appBar: AppBar(title: const Text('游泳'), automaticallyImplyLeading: !active),
+        appBar: AppBar(title: Text(tr.msgSwimming), automaticallyImplyLeading: !active),
         body: Padding(
           padding: const EdgeInsets.all(20),
           child: active ? _liveView() : _idleView(),
@@ -155,15 +156,15 @@ class _SwimPageState extends State<SwimPage> {
   }
 
   Widget _idleView() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('選擇強度', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+        Text(tr.msgChooseIntensity, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
         const SizedBox(height: 4),
-        Text('游泳沒有 GPS，強度用來估計消耗；游完可以再輸入總距離讓結果更準。',
+        Text(tr.msgSwimmingUsesIntensityInstead,
             style: TextStyle(fontSize: 12, color: context.appColors.muted)),
         const SizedBox(height: 16),
-        for (final e in const [
-          ('light', '輕鬆', '慢慢游、換氣多'),
-          ('moderate', '中等', '穩定持續地游'),
-          ('vigorous', '激烈', '用力、快速地游'),
+        for (final e in [
+          ('light', tr.msgLight, tr.msgEasyPaceFrequentBreaks),
+          ('moderate', tr.msgModerate, tr.msgSteadyPace),
+          ('vigorous', tr.msgVigorous, tr.msgFastAndIntense),
         ])
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
@@ -194,7 +195,7 @@ class _SwimPageState extends State<SwimPage> {
             ),
             child: _busy
                 ? const CircularProgressIndicator(color: AppColors.ink)
-                : const Text('開始游泳', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                : Text(tr.msgStartSwimming, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
           ),
         ),
       ]);
@@ -204,14 +205,14 @@ class _SwimPageState extends State<SwimPage> {
         Text(Activity.intensityNames[_intensity]!, style: TextStyle(fontSize: 16, color: context.appColors.muted)),
         const SizedBox(height: 8),
         Text(duration(_elapsedS), style: const TextStyle(fontSize: 56, fontWeight: FontWeight.w900)),
-        Text('時間', style: TextStyle(color: context.appColors.muted)),
+        Text(tr.msgTime, style: TextStyle(color: context.appColors.muted)),
         const SizedBox(height: 24),
         Text('${_liveKcal.round()}',
             style: TextStyle(fontSize: 40, fontWeight: FontWeight.w800, color: context.appColors.red)),
-        Text('kcal（估計，完成後依距離修正）', style: TextStyle(fontSize: 12, color: context.appColors.muted)),
+        Text(tr.msgEstimatedKcal, style: TextStyle(fontSize: 12, color: context.appColors.muted)),
         if (_state == _SwimState.paused) ...[
           const SizedBox(height: 8),
-          Text('已暫停', style: TextStyle(color: context.appColors.red, fontWeight: FontWeight.w700)),
+          Text(tr.msgPaused, style: TextStyle(color: context.appColors.red, fontWeight: FontWeight.w700)),
         ],
         const Spacer(),
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -220,7 +221,7 @@ class _SwimPageState extends State<SwimPage> {
           _round(AppColors.red,
               _busy
                   ? const CircularProgressIndicator(color: Colors.white)
-                  : const Text('完成', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                  : Text(tr.msgFinish, style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
               _busy ? null : _finish),
         ]),
         const SizedBox(height: 24),

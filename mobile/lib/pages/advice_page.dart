@@ -1,3 +1,4 @@
+import 'package:calorie_app/language.dart';
 import 'package:flutter/material.dart';
 
 import '../api.dart';
@@ -35,22 +36,22 @@ class _AdvicePageState extends State<AdvicePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('飲食建議')),
+      appBar: AppBar(title: Text(tr.msgNutritionTips)),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        const Text('分析你最近 7 天的飲食，給出具體建議。', style: TextStyle(color: AppColors.muted)),
+        Text(tr.msgReviewTheLastDays, style: TextStyle(color: AppColors.muted)),
         const SizedBox(height: 4),
-        const Text('建議由 AI 產生，僅供參考，不是醫療診斷。', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+        Text(tr.msgAiSuggestionsAreFor, style: TextStyle(fontSize: 12, color: AppColors.muted)),
         const SizedBox(height: 16),
         FilledButton.icon(
           onPressed: _busy ? null : _analyze,
           icon: _busy
               ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
               : const Icon(Icons.auto_awesome),
-          label: Text(_busy ? '分析中…' : (_result == null ? '開始分析' : '重新分析')),
+          label: Text(_busy ? tr.msgAnalyzing : (_result == null ? tr.msgAnalyze : tr.msgAnalyzeAgain)),
         ),
         if (_busy) ...[
           const SizedBox(height: 12),
-          const Text('正在請 AI 分析，可能要等幾秒…', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: AppColors.muted)),
+          Text(tr.msgAiIsReviewingYour, textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: AppColors.muted)),
         ],
         if (_error != null) ...[
           const SizedBox(height: 16),
@@ -59,7 +60,7 @@ class _AdvicePageState extends State<AdvicePage> {
         if (_result != null) ...[
           const SizedBox(height: 16),
           if (!_result!.hasData)
-            AppCard(child: Text(_result!.message ?? '還沒有足夠的飲食紀錄。', style: const TextStyle(color: AppColors.muted)))
+            AppCard(child: Text(_result!.message ?? tr.msgNotEnoughMealRecords, style: const TextStyle(color: AppColors.muted)))
           else
             ..._content(_result!),
         ],
@@ -72,16 +73,15 @@ class _AdvicePageState extends State<AdvicePage> {
         AppCard(
           color: AppColors.limeSoft,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('近 7 天摘要', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+            Text(tr.msgLastDays, style: TextStyle(fontSize: 12, color: AppColors.muted)),
             const SizedBox(height: 6),
             Row(children: [
-              _stat('平均攝取', '${r.avgIntake}', AppColors.limeInk),
-              _stat('平均消耗', '${r.avgBurn}', AppColors.red),
-              _stat('平均淨熱量', signedKcal(r.avgNet.toDouble()), kcalColor(r.avgNet.toDouble())),
+              _stat(tr.msgAvgIntake, '${r.avgIntake}', AppColors.limeInk),
+              _stat(tr.msgAvgBurn, '${r.avgBurn}', AppColors.red),
+              _stat(tr.msgAvgNet, signedKcal(r.avgNet.toDouble()), kcalColor(r.avgNet.toDouble())),
             ]),
             const SizedBox(height: 4),
-            Text('有記錄 ${r.loggedDays} 天'
-                '${r.topFoods.isEmpty ? '' : '；常吃：${r.topFoods.take(3).join('、')}'}',
+            Text(tr.msgDaysLogged((r.loggedDays).toString()) + (r.topFoods.isEmpty ? '' : tr.msgTopFoods(r.topFoods.take(3).join(', '))),
                 style: const TextStyle(fontSize: 11, color: AppColors.muted)),
           ]),
         ),
@@ -90,12 +90,12 @@ class _AdvicePageState extends State<AdvicePage> {
           Text(r.overview, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
           const SizedBox(height: 12),
         ],
-        const SectionLabel('建議'),
+        SectionLabel(tr.msgSuggestions),
         const SizedBox(height: 8),
         for (final s in r.suggestions) _bullet(Icons.check_circle, AppColors.limeInk, s),
         if (r.cautions.isNotEmpty) ...[
           const SizedBox(height: 12),
-          const SectionLabel('要注意'),
+          SectionLabel(tr.msgWatchFor),
           const SizedBox(height: 8),
           for (final c in r.cautions) _bullet(Icons.error_outline, AppColors.red, c),
         ],

@@ -1,3 +1,4 @@
+import 'package:calorie_app/language.dart';
 import 'package:flutter/material.dart';
 
 import '../api.dart';
@@ -16,7 +17,7 @@ class _FormulasPageState extends State<FormulasPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('計算公式')),
+        appBar: AppBar(title: Text(tr.msgFormulas)),
         body: FutureBuilder<List<Formula>>(
           future: _future,
           builder: (context, snap) {

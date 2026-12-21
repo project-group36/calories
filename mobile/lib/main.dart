@@ -1,3 +1,4 @@
+import 'package:calorie_app/language.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -15,6 +16,7 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final hasToken = await Api.instance.loadToken();
   final preferences = await SharedPreferences.getInstance();
+  language.value = preferences.getString('language') == 'en' ? const Locale('en') : const Locale('zh', 'TW');
   Api.instance.onUnauthorized = () async {
     await Api.instance.logout();
     navigatorKey.currentState?.pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const AuthPage()), (_) => false);
@@ -37,26 +39,30 @@ class _CalorieAppState extends State<CalorieApp> {
   @override
   void initState() {
     super.initState();
+    language.addListener(_refreshLocale);
     final preferences = widget.preferences;
     if (preferences != null) _reminder = DailyCalorieReminder(preferences)..start();
   }
 
+  void _refreshLocale() => setState(() {});
+
   @override
   void dispose() {
+    language.removeListener(_refreshLocale);
     _reminder?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: '熱量收支',
+        title: tr.msgCalbalance,
         navigatorKey: navigatorKey,
         navigatorObservers: [if (_reminder != null) _reminder!],
         debugShowCheckedModeBanner: false,
         theme: buildTheme(),
         scrollBehavior: const AppScrollBehavior(),
-        locale: const Locale('zh', 'TW'),
-        supportedLocales: const [Locale('zh', 'TW')],
+        locale: language.value,
+        supportedLocales: const [Locale('zh', 'TW'), Locale('en')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         home: widget.loggedIn ? const StartGate() : const AuthPage(),
       );

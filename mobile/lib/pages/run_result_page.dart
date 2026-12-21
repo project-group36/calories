@@ -1,3 +1,4 @@
+import 'package:calorie_app/language.dart';
 import 'package:flutter/material.dart';
 
 import '../api.dart';
@@ -27,7 +28,7 @@ class _RunResultPageState extends State<RunResultPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
-          title: const Text('運動結果'),
+          title: Text(tr.msgWorkoutSummary),
           // 剛跑完：返回直接回首頁 ①（跑步已加入明細）；從列表進來：回上一頁
           leading: BackButton(
             onPressed: () => activity != null
@@ -56,12 +57,12 @@ class _Body extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = a.startedAt;
-    const weekdays = ['一', '二', '三', '四', '五', '六', '日'];
+    final weekdays = [tr.msgMon, tr.msgTue, tr.msgWed, tr.msgThu, tr.msgFri, tr.msgSat, tr.msgSun];
     final swim = a.type == 'swim';
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('${a.typeName}・${t.year}/${t.month}/${t.day}（${weekdays[t.weekday - 1]}）${hhmm(t)} 開始',
+        Text(tr.msgWorkoutStart((a.typeName).toString(), (t.year).toString(), (t.month).toString(), (t.day).toString(), (weekdays[t.weekday - 1]).toString(), (hhmm(t)).toString()),
             style: TextStyle(color: context.appColors.muted)),
         Divider(color: context.appColors.line),
         Column(key: statsKey, crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -69,31 +70,31 @@ class _Body extends StatelessWidget {
           if (swim && a.distanceKm <= 0) ...[
             Text(duration(a.durationS),
                 style: const TextStyle(fontSize: 56, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic, height: 1)),
-            Text('時間', style: TextStyle(color: context.appColors.muted)),
+            Text(tr.msgTime, style: TextStyle(color: context.appColors.muted)),
           ] else if (swim) ...[
             Text('${(a.distanceKm * 1000).round()}',
                 style: const TextStyle(fontSize: 60, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic, height: 1)),
-            Text('公尺', style: TextStyle(color: context.appColors.muted)),
+            Text(tr.msgM, style: TextStyle(color: context.appColors.muted)),
           ] else ...[
             Text(a.distanceKm.toStringAsFixed(2),
                 style: const TextStyle(fontSize: 60, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic, height: 1)),
-            Text('公里', style: TextStyle(color: context.appColors.muted)),
+            Text(tr.kilometers, style: TextStyle(color: context.appColors.muted)),
           ],
           const SizedBox(height: 12),
           Row(children: [
-            _stat(context, duration(a.durationS), '時間'),
-            _stat(context, '${a.kcal.round()}', '卡路里', color: context.appColors.red),
+            _stat(context, duration(a.durationS), tr.msgTime),
+            _stat(context, '${a.kcal.round()}', tr.msgCalories, color: context.appColors.red),
             if (swim)
-              _stat(context, a.intensityName ?? '—', '強度')
+              _stat(context, a.intensityName ?? '—', tr.msgIntensity)
             else
-              _stat(context, '${a.elevationGainM.round()} m', '累計爬升'),
+              _stat(context, '${a.elevationGainM.round()} m', tr.msgElevationGain),
           ]),
         ]),
         const SizedBox(height: 14),
         if (swim)
           Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: Text('游泳依強度與距離估算；沒有 GPS 地圖。', style: TextStyle(fontSize: 12, color: context.appColors.muted)),
+            child: Text(tr.msgSwimmingEstimatesUseIntensity, style: TextStyle(fontSize: 12, color: context.appColors.muted)),
           )
         else
           Expanded(
@@ -104,7 +105,7 @@ class _Body extends StatelessWidget {
                   ? Container(
                       color: context.appColors.soft,
                       alignment: Alignment.center,
-                      child: Text('這次沒有記錄到有效的 GPS 路線', style: TextStyle(color: context.appColors.muted)),
+                      child: Text(tr.msgNoValidGpsRoute, style: TextStyle(color: context.appColors.muted)),
                     )
                   : RouteMap(segments: toLatLng(a.route), times: toTimes(a.route)),
             ),

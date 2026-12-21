@@ -1,3 +1,4 @@
+import 'package:calorie_app/language.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -62,13 +63,13 @@ class _RunPageState extends State<RunPage> {
 
   Future<bool> _ensurePermission() async {
     if (!await Geolocator.isLocationServiceEnabled()) {
-      if (mounted) showError(context, '請先開啟手機定位');
+      if (mounted) showError(context, tr.msgTurnOnLocationServices);
       return false;
     }
     var p = await Geolocator.checkPermission();
     if (p == LocationPermission.denied) p = await Geolocator.requestPermission();
     if (p == LocationPermission.denied || p == LocationPermission.deniedForever) {
-      if (mounted) showError(context, '需要定位權限才能記錄跑步路線');
+      if (mounted) showError(context, tr.msgLocationPermissionIsRequired);
       return false;
     }
     return true;
@@ -116,9 +117,9 @@ class _RunPageState extends State<RunPage> {
         accuracy: LocationAccuracy.best,
         distanceFilter: 5,
         intervalDuration: const Duration(seconds: 2),
-        foregroundNotificationConfig: const ForegroundNotificationConfig(
-          notificationTitle: '熱量收支',
-          notificationText: '正在記錄跑步路線',
+        foregroundNotificationConfig: ForegroundNotificationConfig(
+          notificationTitle: tr.msgCalbalance,
+          notificationText: tr.msgRecordingYourRoute,
           enableWakeLock: true,
         ),
       ),
@@ -152,7 +153,7 @@ class _RunPageState extends State<RunPage> {
     if (!mounted) return;
     setState(() => _gpsLost = true);
     final bar = ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('定位中斷，請開啟手機定位，恢復後會自動繼續記錄')),
+      SnackBar(content: Text(tr.msgGpsLostTurnOn)),
     );
     _gpsLostBar = bar;
     // 提示自己消失後就不要再 close()，否則 Flutter 會丟 "Bad state: No element"
@@ -261,7 +262,7 @@ class _RunPageState extends State<RunPage> {
       Navigator.of(context).pop(a);
     } catch (e) {
       if (mounted) {
-        showError(context, '$e（資料還在手機上，可以再按一次完成）');
+        showError(context, tr.msgSavedOnDeviceTap((e).toString()));
         setState(() => _busy = false);
       }
     }
@@ -273,7 +274,7 @@ class _RunPageState extends State<RunPage> {
     return PopScope(
       canPop: !active,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) showError(context, '跑步記錄中，請先按「完成」');
+        if (!didPop) showError(context, tr.msgTapFinishBeforeLeaving);
       },
       child: Scaffold(
         body: Stack(fit: StackFit.expand, children: [
@@ -298,14 +299,14 @@ class _RunPageState extends State<RunPage> {
           child: Row(children: [
             _pill(Row(children: [
               IconButton(onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.arrow_back)),
-              Text(widget.type == 'cycle' ? '騎車' : '跑步', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+              Text(widget.type == 'cycle' ? tr.msgCycling : tr.msgRunning, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
               const SizedBox(width: 12),
             ])),
             const Spacer(),
             _pill(TextButton(
               key: _kRecords,
               onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RunListPage())),
-              child: Text('運動紀錄', style: TextStyle(color: context.appColors.ink)),
+              child: Text(tr.msgWorkouts, style: TextStyle(color: context.appColors.ink)),
             )),
           ]),
         ),
@@ -334,14 +335,14 @@ class _RunPageState extends State<RunPage> {
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: context.appColors.muted)),
             if (_state == _RunState.paused) ...[
               const SizedBox(width: 10),
-              Text('已暫停', style: TextStyle(color: context.appColors.red, fontWeight: FontWeight.w700)),
+              Text(tr.msgPaused, style: TextStyle(color: context.appColors.red, fontWeight: FontWeight.w700)),
             ],
             if (_gpsLost) ...[
               const SizedBox(width: 10),
-              Text('定位中斷', style: TextStyle(color: context.appColors.red, fontWeight: FontWeight.w700)),
+              Text(tr.msgGpsLost, style: TextStyle(color: context.appColors.red, fontWeight: FontWeight.w700)),
             ],
           ]),
-          Text('距離與熱量每 10 秒更新', style: TextStyle(fontSize: 11, color: context.appColors.muted)),
+          Text(tr.msgDistanceAndCaloriesUpdate, style: TextStyle(fontSize: 11, color: context.appColors.muted)),
         ]),
       );
 
@@ -360,7 +361,7 @@ class _RunPageState extends State<RunPage> {
             alignment: Alignment.center,
             child: _busy
                 ? const CircularProgressIndicator(color: AppColors.ink)
-                : const Text('開始', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+                : Text(tr.msgStart, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
           ),
         ),
       );
@@ -371,7 +372,7 @@ class _RunPageState extends State<RunPage> {
         _round(AppColors.red,
             _busy
                 ? const CircularProgressIndicator(color: Colors.white)
-                : const Text('完成', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                : Text(tr.msgFinish, style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
             _busy ? null : _finish),
       ]);
 

@@ -1,3 +1,4 @@
+import 'package:calorie_app/language.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -56,12 +57,12 @@ class _SettingsPageState extends State<SettingsPage> {
   Future<void> _runTour() async {
     if (!mounted) return;
     await showOnboardingTour(context, [
-      TourStep(target: _kAccount, title: '帳號設定', body: '換頭像、改帳號名稱和密碼。'),
-      TourStep(target: _kProfile, title: '個人資料', body: '填性別、生日、身高、體重，用來算基礎代謝。'),
-      TourStep(target: _kHistory, title: '歷史紀錄', body: '用日／週／月看過去的熱量收支。'),
-      TourStep(target: _kAdvice, title: '飲食建議', body: '分析近 7 天飲食，給你具體建議。'),
-      TourStep(target: _kFormulas, title: '詳細資訊', body: 'App 用到的所有計算公式都在這裡。'),
-    ], lastLabel: '開始使用');
+      TourStep(target: _kAccount, title: tr.msgAccountSettings, body: tr.msgChangeYourPhotoUsername),
+      TourStep(target: _kProfile, title: tr.msgProfile, body: tr.msgEnterYourDetailsTo),
+      TourStep(target: _kHistory, title: tr.msgHistory, body: tr.msgReviewDailyWeeklyAnd),
+      TourStep(target: _kAdvice, title: tr.msgNutritionTips, body: tr.msgGetTipsBasedOn),
+      TourStep(target: _kFormulas, title: tr.msgDetails, body: tr.msgSeeHowTheApp),
+    ], lastLabel: tr.msgGetStarted);
     if (mounted) Navigator.of(context).pop(); // 回首頁，教學結束
   }
 
@@ -84,11 +85,13 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   Widget build(BuildContext context) {
+    Localizations.localeOf(context);
     final me = _me;
     final userId = Api.instance.userId;
     return Scaffold(
-      appBar: AppBar(title: const Text('設定')),
+      appBar: AppBar(title: Text(tr.msgSettings)),
       body: ListView(padding: const EdgeInsets.all(16), children: [
+        const LanguageButton(),
         // 點頭像這一欄 → 帳號設定（換頭像、改帳號密碼）
         Material(
           key: _kAccount,
@@ -108,14 +111,14 @@ class _SettingsPageState extends State<SettingsPage> {
                     Text(me == null ? '' : '@${me.username}', style: TextStyle(color: context.appColors.muted)),
                   ]),
                 ),
-                Text('帳號設定', style: TextStyle(fontSize: 12, color: context.appColors.muted)),
+                Text(tr.msgAccountSettings, style: TextStyle(fontSize: 12, color: context.appColors.muted)),
                 Icon(Icons.chevron_right, color: context.appColors.muted),
               ]),
             ),
           ),
         ),
         const SizedBox(height: 16),
-        const SectionLabel('帳號'),
+        SectionLabel(tr.msgUsername),
         const SizedBox(height: 8),
         // ListTile 的點擊水波紋畫在最近的 Material 上；AppCard 的底色會蓋住它，所以包一層透明 Material
         AppCard(
@@ -123,16 +126,16 @@ class _SettingsPageState extends State<SettingsPage> {
           child: Material(
             type: MaterialType.transparency,
             child: Column(children: [
-              _item(Icons.person_outline, '個人資料', () => _go(const ProfilePage()), key: _kProfile),
+              _item(Icons.person_outline, tr.msgProfile, () => _go(const ProfilePage()), key: _kProfile),
               Divider(height: 1, color: context.appColors.line),
-              _item(Icons.bar_chart, '歷史紀錄', () => _go(const HistoryPage()), key: _kHistory),
+              _item(Icons.bar_chart, tr.msgHistory, () => _go(const HistoryPage()), key: _kHistory),
               Divider(height: 1, color: context.appColors.line),
-              _item(Icons.restaurant_outlined, '飲食建議', () => _go(const AdvicePage()), key: _kAdvice),
+              _item(Icons.restaurant_outlined, tr.msgNutritionTips, () => _go(const AdvicePage()), key: _kAdvice),
               Divider(height: 1, color: context.appColors.line),
-              _item(Icons.info_outline, '詳細資訊（計算公式）', () => _go(const FormulasPage()), key: _kFormulas),
+              _item(Icons.info_outline, tr.msgCalculationDetails, () => _go(const FormulasPage()), key: _kFormulas),
               if (userId != null) ...[
                 Divider(height: 1, color: context.appColors.line),
-                _item(Icons.notifications_outlined, '每日熱量提醒', () => _openDailyReminder(userId), key: _kDailyReminder),
+                _item(Icons.notifications_outlined, tr.msgDailyCalorieReminder, () => _openDailyReminder(userId), key: _kDailyReminder),
               ],
             ]),
           ),
@@ -145,7 +148,7 @@ class _SettingsPageState extends State<SettingsPage> {
             child: ListTile(
               key: _kLogout,
               leading: const IconTile(Icons.logout, positive: false),
-              title: Text('登出', style: TextStyle(color: context.appColors.red, fontWeight: FontWeight.w600)),
+              title: Text(tr.msgSignOut, style: TextStyle(color: context.appColors.red, fontWeight: FontWeight.w600)),
               onTap: _logout,
             ),
           ),

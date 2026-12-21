@@ -1,3 +1,4 @@
+import 'package:calorie_app/language.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -72,7 +73,7 @@ class Api {
     } on ApiError {
       rethrow;
     } catch (_) {
-      throw ApiError('連不到伺服器，請確認網路（第一次連線可能要等伺服器啟動約 30 秒）');
+      throw ApiError(tr.msgCannotReachTheServer);
     }
   }
 
@@ -91,7 +92,7 @@ class Api {
       final msg = (detail.first as Map)['msg']?.toString() ?? '';
       return msg.replaceFirst('Value error, ', '');
     }
-    return '發生錯誤，請稍後再試';
+    return tr.msgSomethingWentWrongTry;
   }
 
   // ---------- 帳號 ----------
@@ -128,7 +129,7 @@ class Api {
     } on ApiError {
       rethrow;
     } catch (_) {
-      throw ApiError('上傳失敗，請確認網路後再試一次');
+      throw ApiError(tr.msgUploadFailedCheckYour);
     }
   }
 
@@ -192,7 +193,7 @@ class Api {
     } on ApiError {
       rethrow;
     } catch (_) {
-      throw ApiError('辨識逾時或網路中斷，請再試一次');
+      throw ApiError(tr.msgRecognitionTimedOutPlease);
     }
   }
 

@@ -1,3 +1,4 @@
+import 'package:calorie_app/language.dart';
 import 'dart:async';
 import 'dart:ui';
 
@@ -78,16 +79,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final install = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('安裝 Health Connect？'),
-        content: const Text(
-          '安裝 Google 的「Health Connect」後，App 可以讀到你一整天的步數，'
-          '包含沒打開 App 時走的路。\n\n'
-          '不安裝的話，步數只會從每天第一次打開 App 開始計算。'
-          '之後想安裝，點首頁的「今日步數」就可以。',
-        ),
+        title: Text(tr.msgInstallHealthConnect),
+        content: Text(tr.msgGoogleHealthConnectLets),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('先不要')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('去安裝')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr.msgNotNow)),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(tr.msgInstall)),
         ],
       ),
     );
@@ -132,12 +128,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Future<void> _runTour() async {
     if (!mounted) return;
     final ok = await showOnboardingTour(context, [
-      const TourStep(title: '歡迎使用 Calories App', body: '花 30 秒認識主要功能。'),
-      TourStep(target: _kRing, title: '今日收支', body: '綠色攝取、紅色消耗，中間是淨熱量。'),
-      TourStep(target: _kList, title: '明細', body: '今天的每一筆紀錄。點一下修改，向左滑刪除。'),
-      TourStep(target: _kFabs, title: '下方三顆按鈕', body: '左：拍照辨識食物；中：手動新增；右：跑步、騎車、游泳。'),
-      TourStep(target: _kSettings, title: '設定', body: '點進去看看裡面有什麼。'),
-    ], lastLabel: '進設定看看');
+      TourStep(title: tr.msgWelcomeToCalbalance, body: tr.msgTakeASecondTour),
+      TourStep(target: _kRing, title: tr.msgDailyBalance, body: tr.msgGreenShowsIntakeRed),
+      TourStep(target: _kList, title: tr.msgActivity, body: tr.msgTapToEditA),
+      TourStep(target: _kFabs, title: tr.msgQuickActions, body: tr.msgLeftScanFoodCenter),
+      TourStep(target: _kSettings, title: tr.msgSettings, body: tr.msgExploreYourSettings),
+    ], lastLabel: tr.msgOpenSettings);
     // 看完首頁（沒按略過）就進設定頁再介紹一層，深度到這層為止
     if (ok && mounted) {
       await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsPage(tour: true)));
@@ -164,9 +160,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    Localizations.localeOf(context);
     final s = _summary;
     final now = DateTime.now();
-    const weekdays = ['一', '二', '三', '四', '五', '六', '日'];
+    final weekdays = [tr.msgMon, tr.msgTue, tr.msgWed, tr.msgThu, tr.msgFri, tr.msgSat, tr.msgSun];
     return Scaffold(
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       floatingActionButton: Padding(
@@ -176,7 +173,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           FloatingActionButton(
             key: _kCamera,
             heroTag: 'home-camera',
-            tooltip: '拍照辨識',
+            tooltip: tr.msgScanFood,
             backgroundColor: context.appColors.ink,
             foregroundColor: context.appColors.onInk,
             shape: const CircleBorder(),
@@ -186,7 +183,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           FloatingActionButton(
             key: _kAdd,
             heroTag: 'home-add',
-            tooltip: '新增',
+            tooltip: tr.msgAdd,
             backgroundColor: AppColors.lime,
             foregroundColor: AppColors.ink,
             shape: const CircleBorder(),
@@ -196,7 +193,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           FloatingActionButton(
             key: _kSport,
             heroTag: 'home-sport',
-            tooltip: '去運動',
+            tooltip: tr.msgExercise,
             backgroundColor: context.appColors.redSoft,
             foregroundColor: context.appColors.red,
             shape: const CircleBorder(),
@@ -211,7 +208,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 96), children: [
             Row(children: [
               Expanded(
-                child: Text('${now.month} 月 ${now.day} 日 星期${weekdays[now.weekday - 1]}',
+                child: Text(tr.msgTodayDate((now.month).toString(), (now.day).toString(), (weekdays[now.weekday - 1]).toString()),
                     style: TextStyle(color: context.appColors.muted)),
               ),
               IconButton.outlined(
@@ -221,7 +218,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 style: IconButton.styleFrom(backgroundColor: context.appColors.card, side: BorderSide(color: context.appColors.line)),
               ),
             ]),
-            const Text('今日熱量收支', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+            Text(tr.msgCalorieBalance, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
             const SizedBox(height: 12),
             if (_error != null && s == null)
               AppCard(child: Text('$_error', style: TextStyle(color: context.appColors.red)))
@@ -241,9 +238,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           color: context.appColors.limeSoft,
           child: Column(children: [
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              _side('${s.intake.round()}', '攝取 kcal', context.appColors.limeInk, CrossAxisAlignment.start),
+              _side('${s.intake.round()}', tr.msgInKcal, context.appColors.limeInk, CrossAxisAlignment.start),
               BalanceRing(intake: s.intake, burn: s.burn, net: s.net),
-              _side('${s.burn.round()}', '消耗 kcal', context.appColors.red, CrossAxisAlignment.end),
+              _side('${s.burn.round()}', tr.msgOutKcal, context.appColors.red, CrossAxisAlignment.end),
             ]),
             if (s.equivalentRunKm > 0) ...[
               const SizedBox(height: 10),
@@ -270,15 +267,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         ),
         const SizedBox(height: 10),
         Row(key: _kDaily, children: [
-          Expanded(child: _mini('累計基礎代謝', signedKcal(-s.bmr), 'kcal · 依時間累加', context.appColors.red)),
+          Expanded(child: _mini(tr.msgRestingBurn, signedKcal(-s.bmr), tr.msgKcalSoFar, context.appColors.red)),
           const SizedBox(width: 8),
           Expanded(
             // 手機還沒裝 Health Connect 時，點這張卡片可以再打開安裝提醒
             child: GestureDetector(
               onTap: StepService.instance.healthConnectInstallable ? () => _askInstallHealthConnect(auto: false) : null,
               child: _mini(
-                '今日步數',
-                StepService.instance.permissionDenied ? '未授權' : '${s.steps} 步',
+                tr.msgStepsToday,
+                StepService.instance.permissionDenied ? tr.msgNoAccess : tr.msgStepsAlt((s.steps).toString()),
                 '${signedKcal(-s.stepsKcal)} kcal',
                 context.appColors.ink,
               ),
@@ -288,17 +285,17 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         if (!s.profileComplete)
           Padding(
             padding: const EdgeInsets.only(top: 10),
-            child: Text('個人資料未填完，基礎代謝和步數熱量暫時是 0。', style: TextStyle(color: context.appColors.red, fontSize: 12)),
+            child: Text(tr.msgCompleteYourProfileTo, style: TextStyle(color: context.appColors.red, fontSize: 12)),
           ),
         const SizedBox(height: 16),
         // 包成一塊，新手教學才能框出「明細」整區
         Column(key: _kList, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const SectionLabel('明細'),
+          SectionLabel(tr.msgActivity),
           const SizedBox(height: 8),
           if (s.entries.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 24),
-              child: Text('今天還沒有紀錄。按下方 ＋ 新增，或用左下拍照、右下去運動。',
+              child: Text(tr.msgTapToAddA,
                   textAlign: TextAlign.center, style: TextStyle(color: context.appColors.muted)),
             ),
           for (final e in s.entries)
@@ -328,22 +325,22 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     switch (_eqType) {
       case 'cycle':
         return Text.rich(TextSpan(children: [
-          const TextSpan(text: '約要騎車 '),
+          TextSpan(text: tr.msgCycleAbout),
           TextSpan(text: '${s.equivalentCycleKm.toStringAsFixed(1)} km', style: bold),
-          const TextSpan(text: ' 才消耗完'),
+          TextSpan(text: tr.msgBurnSuffix),
         ]));
       case 'swim':
         final min = (s.equivalentSwimMin[_swimIntensity] ?? 0).round();
         return Text.rich(TextSpan(children: [
-          TextSpan(text: '約要游泳（${Activity.intensityNames[_swimIntensity]}）'),
-          TextSpan(text: '$min 分鐘', style: bold),
-          const TextSpan(text: ' 才消耗完'),
+          TextSpan(text: tr.msgSwim((Activity.intensityNames[_swimIntensity]).toString())),
+          TextSpan(text: tr.msgMin((min).toString()), style: bold),
+          TextSpan(text: tr.msgBurnSuffix),
         ]));
       default:
         return Text.rich(TextSpan(children: [
-          const TextSpan(text: '約要跑步 '),
+          TextSpan(text: tr.msgRunAbout),
           TextSpan(text: '${s.equivalentRunKm.toStringAsFixed(1)} km', style: bold),
-          const TextSpan(text: ' 才消耗完'),
+          TextSpan(text: tr.msgBurnSuffix),
         ]));
     }
   }
@@ -414,18 +411,18 @@ class _EquivalentSheetState extends State<_EquivalentSheet> {
                 _header(),
                 Divider(height: 1, color: context.appColors.line),
                 if (!_swimLayer) ...[
-                  _option(Icons.directions_run, '跑步', '約 ${s.equivalentRunKm.toStringAsFixed(1)} km',
+                  _option(Icons.directions_run, tr.msgRunning, tr.msgKm((s.equivalentRunKm.toStringAsFixed(1)).toString()),
                       onTap: () => widget.onPick('run', null)),
                   Divider(height: 1, color: context.appColors.line),
-                  _option(Icons.directions_bike, '騎車', '約 ${s.equivalentCycleKm.toStringAsFixed(1)} km',
+                  _option(Icons.directions_bike, tr.msgCycling, tr.msgKm((s.equivalentCycleKm.toStringAsFixed(1)).toString()),
                       onTap: () => widget.onPick('cycle', null)),
                   Divider(height: 1, color: context.appColors.line),
-                  _option(Icons.pool, '游泳', '選強度', trailing: Icons.chevron_right,
+                  _option(Icons.pool, tr.msgSwimming, tr.msgPickIntensity, trailing: Icons.chevron_right,
                       onTap: () => setState(() => _swimLayer = true)),
                 ] else
                   for (final k in const ['light', 'moderate', 'vigorous']) ...[
                     _option(Icons.pool, Activity.intensityNames[k]!,
-                        '約 ${(s.equivalentSwimMin[k] ?? 0).round()} 分鐘',
+                        tr.msgMinAlt(((s.equivalentSwimMin[k] ?? 0).round()).toString()),
                         onTap: () => widget.onPick('swim', k)),
                     if (k != 'vigorous') Divider(height: 1, color: context.appColors.line),
                   ],
@@ -445,7 +442,7 @@ class _EquivalentSheetState extends State<_EquivalentSheet> {
           else
             const SizedBox(width: 12),
           Expanded(
-            child: Text(_swimLayer ? '游泳強度' : '換算成哪種運動？',
+            child: Text(_swimLayer ? tr.msgSwimIntensity : tr.msgChooseAnActivity,
                 style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
           ),
         ]),

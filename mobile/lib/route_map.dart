@@ -1,3 +1,4 @@
+import 'package:calorie_app/language.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -82,8 +83,8 @@ class RouteMap extends StatelessWidget {
         if (interactive && colored != null)
           const Positioned(left: 10, top: 10, child: _PaceLegend()),
         if (interactive)
-          const RichAttributionWidget(attributions: [
-            TextSourceAttribution('臺灣通用電子地圖 © 內政部國土測繪中心'),
+          RichAttributionWidget(attributions: [
+            TextSourceAttribution(tr.msgTaiwanEMapNlsc),
           ]),
       ],
     );
@@ -195,7 +196,7 @@ class RouteMap extends StatelessWidget {
               borderRadius: BorderRadius.circular(14),
               boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 4, offset: Offset(0, 1))],
             ),
-            child: Text('$km 公里', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: colors.ink)),
+            child: Text(tr.msgKmAlt((km).toString()), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: colors.ink)),
           ),
         ),
       );
@@ -227,7 +228,7 @@ class _PaceLegend extends StatelessWidget {
           boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 4)],
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Text('慢', style: TextStyle(fontSize: 11, color: context.appColors.muted)),
+          Text(tr.msgSlow, style: TextStyle(fontSize: 11, color: context.appColors.muted)),
           const SizedBox(width: 6),
           Container(
             width: 64,
@@ -238,7 +239,7 @@ class _PaceLegend extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 6),
-          Text('快', style: TextStyle(fontSize: 11, color: context.appColors.muted)),
+          Text(tr.msgFast, style: TextStyle(fontSize: 11, color: context.appColors.muted)),
         ]),
       );
 }

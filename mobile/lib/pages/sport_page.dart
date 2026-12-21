@@ -1,3 +1,4 @@
+import 'package:calorie_app/language.dart';
 import 'package:flutter/material.dart';
 
 import '../models.dart';
@@ -18,33 +19,33 @@ class _SportPageState extends State<SportPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('選擇運動')),
+        appBar: AppBar(title: Text(tr.msgChooseAWorkout)),
         body: ListView(padding: const EdgeInsets.all(16), children: [
-          const Text('今天想做\n什麼運動？', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, height: 1.25)),
+          Text(tr.msgHowWillYouNmove, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, height: 1.25)),
           const SizedBox(height: 16),
           _tile(
             tileKey: _kRun,
             icon: Icons.directions_run,
-            title: '跑步',
-            subtitle: 'GPS 記錄路線，全台都有坡度修正',
+            title: tr.msgRunning,
+            subtitle: tr.msgGpsTrackingAcrossTaiwan,
             open: () => const RunPage(),
           ),
           const SizedBox(height: 12),
           _tile(
             icon: Icons.directions_bike,
-            title: '騎車',
-            subtitle: 'GPS 記錄路線，全台都有坡度修正',
+            title: tr.msgCycling,
+            subtitle: tr.msgGpsTrackingAcrossTaiwan,
             open: () => const RunPage(type: 'cycle'),
           ),
           const SizedBox(height: 12),
           _tile(
             icon: Icons.pool,
-            title: '游泳',
-            subtitle: '選強度計時，可輸入距離（無地圖）',
+            title: tr.msgSwimming,
+            subtitle: tr.msgPickAnIntensityAnd,
             open: () => const SwimPage(),
           ),
           const SizedBox(height: 12),
-          Text('跑步、騎車依距離、速度與坡度計算；坡度來自內政部 20 公尺數值地形，全台皆可。游泳依強度與距離計算。',
+          Text(tr.msgRunningAndCyclingEstimates,
               style: TextStyle(fontSize: 12, color: context.appColors.muted)),
         ]),
       );

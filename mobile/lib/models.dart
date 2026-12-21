@@ -1,3 +1,4 @@
+import 'package:calorie_app/language.dart';
 // 後端回傳資料的簡單對應。欄位名稱與後端 /docs 一致。
 
 double _d(dynamic v) => (v as num?)?.toDouble() ?? 0;
@@ -191,8 +192,8 @@ class Activity {
 
   bool get hasMap => type != 'swim'; // 跑步、騎車有地圖；游泳沒有
 
-  String get typeName => switch (type) { 'cycle' => '騎車', 'swim' => '游泳', _ => '跑步' };
+  String get typeName => switch (type) { 'cycle' => tr.msgCycling, 'swim' => tr.msgSwimming, _ => tr.msgRunning };
 
-  static const intensityNames = {'light': '輕鬆', 'moderate': '中等', 'vigorous': '激烈'};
+  static Map<String, String> get intensityNames => {'light': tr.msgLight, 'moderate': tr.msgModerate, 'vigorous': tr.msgVigorous};
   String? get intensityName => intensityNames[intensity];
 }

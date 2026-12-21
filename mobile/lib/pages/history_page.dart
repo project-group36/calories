@@ -1,3 +1,4 @@
+import 'package:calorie_app/language.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -57,11 +58,11 @@ class _HistoryPageState extends State<HistoryPage> {
 
   String _title(History h) {
     String md(DateTime d) => '${d.month}/${d.day}';
-    const weekdays = ['一', '二', '三', '四', '五', '六', '日'];
+    final weekdays = [tr.msgMon, tr.msgTue, tr.msgWed, tr.msgThu, tr.msgFri, tr.msgSat, tr.msgSun];
     return switch (h.unit) {
       'day' => '${h.start.year}/${md(h.start)}（${weekdays[h.start.weekday - 1]}）',
       'week' => '${md(h.start)} – ${md(h.end)}',
-      _ => '${h.start.year} 年 ${h.start.month} 月',
+      _ => tr.msgYearMonth((h.start.year).toString(), (h.start.month).toString()),
     };
   }
 
@@ -69,11 +70,11 @@ class _HistoryPageState extends State<HistoryPage> {
   Widget build(BuildContext context) {
     final h = _data;
     return Scaffold(
-      appBar: AppBar(title: const Text('歷史紀錄')),
+      appBar: AppBar(title: Text(tr.msgHistory)),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Segmented(
           key: _kUnits,
-          labels: const ['日', '週', '月'],
+          labels: [tr.day, tr.msgWeek, tr.msgMonth],
           index: _unit,
           onChanged: (i) {
             _unit = i;
@@ -111,12 +112,12 @@ class _HistoryPageState extends State<HistoryPage> {
             child: Row(children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(h.unit == 'week' ? '本週累計淨熱量' : '本月累計淨熱量', style: TextStyle(fontSize: 12, color: context.appColors.muted)),
+                  Text(h.unit == 'week' ? tr.msgNetThisWeek : tr.msgNetThisMonth, style: TextStyle(fontSize: 12, color: context.appColors.muted)),
                   KcalText(h.totalNet, size: 22),
                 ]),
               ),
               Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                Text('平均每天', style: TextStyle(fontSize: 12, color: context.appColors.muted)),
+                Text(tr.msgDailyAverage, style: TextStyle(fontSize: 12, color: context.appColors.muted)),
                 KcalText(h.avgNet),
               ]),
             ]),
@@ -125,7 +126,7 @@ class _HistoryPageState extends State<HistoryPage> {
         // 建立帳號以前的日子沒有明細
         if (h != null && h.dayDetail != null && h.days.first.hasData) ...[
           const SizedBox(height: 16),
-          const SectionLabel('當天明細'),
+          SectionLabel(tr.msgDailyDetails),
           const SizedBox(height: 8),
           for (final e in [..._computedEntries(h), ...h.dayDetail!.entries])
             Padding(padding: const EdgeInsets.only(bottom: 8), child: EntryTile(entry: e)),
@@ -142,24 +143,24 @@ class _HistoryPageState extends State<HistoryPage> {
     final dayStart = DateTime(h.start.year, h.start.month, h.start.day);
     // 建立帳號當天的基礎代謝從註冊那一刻才開始算，不是全天
     final isSignupDay = dayStart == DateTime(h.signupDate.year, h.signupDate.month, h.signupDate.day);
-    final bmrNote = isToday ? '截至目前' : (isSignupDay ? '從註冊起' : '全天');
+    final bmrNote = isToday ? tr.msgSoFar : (isSignupDay ? tr.msgSinceSignup : tr.msgFullDay);
     return [
       if (d.bmr > 0)
-        Entry.computed(kind: 'bmr', name: '基礎代謝', kcal: -d.bmr, time: dayStart, subtitle: bmrNote),
+        Entry.computed(kind: 'bmr', name: tr.msgBasalMetabolism, kcal: -d.bmr, time: dayStart, subtitle: bmrNote),
       if (d.walkingSteps > 0 || d.stepsKcal > 0)
-        Entry.computed(kind: 'steps', name: '步數', kcal: -d.stepsKcal, time: dayStart, subtitle: '${d.walkingSteps} 步（不含跑步）'),
+        Entry.computed(kind: 'steps', name: tr.msgSteps, kcal: -d.stepsKcal, time: dayStart, subtitle: tr.msgWalkingStepsAlt((d.walkingSteps).toString())),
     ];
   }
 
   Widget _day(History h) {
     final d = h.days.first;
-    if (d.future) return const Padding(padding: EdgeInsets.all(24), child: Text('這一天還沒到'));
-    if (d.beforeSignup) return const Padding(padding: EdgeInsets.all(24), child: Text('這一天還沒建立帳號'));
+    if (d.future) return Padding(padding: const EdgeInsets.all(24), child: Text(tr.msgFutureDate));
+    if (d.beforeSignup) return Padding(padding: const EdgeInsets.all(24), child: Text(tr.msgBeforeSignup));
     return Padding(
       padding: const EdgeInsets.all(8),
       child: Column(children: [
-        _line('攝取', KcalText(d.intake!)),
-        _line('消耗', KcalText(-d.burn!)),
+        _line(tr.msgIntake, KcalText(d.intake!)),
+        _line(tr.msgBurn, KcalText(-d.burn!)),
         const SizedBox(height: 12),
         Container(
           width: double.infinity,
@@ -169,7 +170,7 @@ class _HistoryPageState extends State<HistoryPage> {
             borderRadius: BorderRadius.circular(999),
           ),
           child: Column(children: [
-            Text('淨熱量', style: TextStyle(color: context.appColors.muted)),
+            Text(tr.msgNetCalories, style: TextStyle(color: context.appColors.muted)),
             Text(signedKcal(d.net!), style: TextStyle(fontSize: 34, fontWeight: FontWeight.w800, color: kcalColor(d.net!, context.appColors))),
             Text('kcal', style: TextStyle(color: context.appColors.muted)),
           ]),
@@ -187,15 +188,15 @@ class _HistoryPageState extends State<HistoryPage> {
         SizedBox(height: 200, child: CustomPaint(size: Size.infinite, painter: _WeekPainter(h.days, context.appColors))),
         const SizedBox(height: 8),
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          _Legend(context.appColors.chartIntake, '攝取'),
-          _Legend(context.appColors.chartBurn, '消耗'),
-          _Legend(context.appColors.ink, '收支結果', round: true),
+          _Legend(context.appColors.chartIntake, tr.msgIntake),
+          _Legend(context.appColors.chartBurn, tr.msgBurn),
+          _Legend(context.appColors.ink, tr.msgBalance, round: true),
         ]),
       ]);
 
   Widget _month(History h) {
     final lead = h.start.weekday % 7; // 週日開頭
-    const heads = ['日', '一', '二', '三', '四', '五', '六'];
+    final heads = [tr.msgSun, tr.msgMon, tr.msgTue, tr.msgWed, tr.msgThu, tr.msgFri, tr.msgSat];
     final today = DateTime.now();
     return Column(children: [
       GridView.count(
@@ -214,8 +215,8 @@ class _HistoryPageState extends State<HistoryPage> {
       ),
       const SizedBox(height: 8),
       Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-        _Legend(context.appColors.limeSoft, '攝取 > 消耗'),
-        _Legend(context.appColors.redSoft, '消耗 > 攝取'),
+        _Legend(context.appColors.limeSoft, tr.msgIntakeBurn),
+        _Legend(context.appColors.redSoft, tr.msgBurnIntake),
       ]),
     ]);
   }
@@ -285,7 +286,7 @@ class _WeekPainter extends CustomPainter {
     final slot = size.width / days.length;
     final barW = math.min(18.0, slot * 0.45);
     canvas.drawLine(Offset(0, mid), Offset(size.width, mid), Paint()..color = colors.ink..strokeWidth = 1);
-    const heads = ['日', '一', '二', '三', '四', '五', '六'];
+    final heads = [tr.msgSun, tr.msgMon, tr.msgTue, tr.msgWed, tr.msgThu, tr.msgFri, tr.msgSat];
     final now = DateTime.now();
 
     for (var i = 0; i < days.length; i++) {

@@ -1,3 +1,4 @@
+import 'package:calorie_app/language.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -102,7 +103,7 @@ class _RecognizePageState extends State<RecognizePage> {
     try {
       for (final i in _items) {
         final kcal = double.tryParse(i.kcal.text);
-        if (i.name.text.trim().isEmpty || kcal == null) throw ApiError('請確認每一項的品名和熱量');
+        if (i.name.text.trim().isEmpty || kcal == null) throw ApiError(tr.msgCheckTheNameAnd);
         await Api.instance.addFood({
           'name': i.name.text.trim(),
           'kcal': kcal,
@@ -126,9 +127,9 @@ class _RecognizePageState extends State<RecognizePage> {
   Widget build(BuildContext context) {
     final img = _image;
     return Scaffold(
-      appBar: AppBar(title: const Text('辨識結果')),
+      appBar: AppBar(title: Text(tr.msgScanResults)),
       body: img == null
-          ? Center(child: Text('開啟相機中…', style: TextStyle(color: context.appColors.muted)))
+          ? Center(child: Text(tr.msgOpeningCamera, style: TextStyle(color: context.appColors.muted)))
           : ListView(padding: const EdgeInsets.all(16), children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(20),
@@ -144,7 +145,7 @@ class _RecognizePageState extends State<RecognizePage> {
                   child: Row(children: [
                     const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
                     const SizedBox(width: 10),
-                    Text('AI 重新評估中，完成前不能修改', style: TextStyle(color: context.appColors.muted)),
+                    Text(tr.msgAiIsUpdatingEstimates, style: TextStyle(color: context.appColors.muted)),
                   ]),
                 ),
               if (_busy && _items.isEmpty)
@@ -153,30 +154,30 @@ class _RecognizePageState extends State<RecognizePage> {
                   child: Column(children: [
                     const CircularProgressIndicator(),
                     const SizedBox(height: 12),
-                    Text('AI 辨識中，約需 3–10 秒', style: TextStyle(color: context.appColors.muted)),
+                    Text(tr.msgScanningWithAi, style: TextStyle(color: context.appColors.muted)),
                   ]),
                 ),
               if (_message != null)
                 AppCard(color: context.appColors.redSoft, child: Text(_message!, style: TextStyle(color: context.appColors.red))),
               for (final i in _items) ..._itemCard(i),
               if (_items.isNotEmpty) ...[
-                _field('備註', _note, hint: '例：去皮、不要醬'),
+                _field(tr.msgNotes, _note, hint: tr.msgEGSkinRemoved),
                 const SizedBox(height: 16),
                 Row(key: _kActions, children: [
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: _busy ? null : () => _run(refine: true),
                       icon: const Icon(Icons.refresh),
-                      label: const Text('更新評估'),
+                      label: Text(tr.msgRecalculate),
                       style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50), shape: const StadiumBorder()),
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Expanded(child: FilledButton(onPressed: _busy ? null : _done, child: const Text('完成'))),
+                  Expanded(child: FilledButton(onPressed: _busy ? null : _done, child: Text(tr.msgFinish))),
                 ]),
               ],
               const SizedBox(height: 8),
-              TextButton.icon(onPressed: _busy ? null : _takePhoto, icon: const Icon(Icons.photo_camera), label: const Text('重新拍攝')),
+              TextButton.icon(onPressed: _busy ? null : _takePhoto, icon: const Icon(Icons.photo_camera), label: Text(tr.msgRetake)),
             ]),
     );
   }
@@ -186,9 +187,9 @@ class _RecognizePageState extends State<RecognizePage> {
           key: identical(i, _items.first) ? _kItem : null,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              Chip(label: Text(i.isDrink ? '飲料' : '餐點'), visualDensity: VisualDensity.compact),
+              Chip(label: Text(i.isDrink ? tr.msgDrink : tr.msgMeal), visualDensity: VisualDensity.compact),
               const SizedBox(width: 6),
-              Chip(label: Text(i.source == 'campus_db' ? '校園資料庫' : i.source == 'label' ? '營養標示' : 'AI 估計'),
+              Chip(label: Text(i.source == 'campus_db' ? tr.msgCampusDatabase : i.source == 'label' ? tr.msgNutritionLabel : tr.msgAiEstimate),
                   visualDensity: VisualDensity.compact),
             ]),
             TextField(
@@ -202,7 +203,7 @@ class _RecognizePageState extends State<RecognizePage> {
               padding: const EdgeInsets.symmetric(horizontal: 12),
               decoration: BoxDecoration(color: context.appColors.limeSoft, borderRadius: BorderRadius.circular(14)),
               child: Row(children: [
-                const Text('總熱量', style: TextStyle(fontWeight: FontWeight.w700)),
+                Text(tr.msgTotalCalories, style: TextStyle(fontWeight: FontWeight.w700)),
                 Expanded(
                   child: TextField(
                     controller: i.kcal,
@@ -217,11 +218,11 @@ class _RecognizePageState extends State<RecognizePage> {
               ]),
             ),
             const SizedBox(height: 10),
-            _field('店家', i.store),
-            _field('份量', i.portion),
+            _field(tr.msgStore, i.store),
+            _field(tr.msgPortion, i.portion),
             if (i.isDrink) ...[
-              _chips('甜度', sweetnessOptions, i.sweetness, (v) => setState(() => i.sweetness = v)),
-              _chips('冰塊', iceOptions, i.ice, (v) => setState(() => i.ice = v)),
+              _chips(tr.msgSugar, sweetnessOptions, i.sweetness, (v) => setState(() => i.sweetness = v)),
+              _chips(tr.msgIce, iceOptions, i.ice, (v) => setState(() => i.ice = v)),
             ],
           ]),
         ),
@@ -244,7 +245,19 @@ class _RecognizePageState extends State<RecognizePage> {
               child: Wrap(spacing: 4, children: [
                 for (final o in options)
                   ChoiceChip(
-                    label: Text(o),
+                    label: Text(switch (o) {
+                      '無糖' => tr.msgNoSugar,
+                      '微糖' => tr.msgExtraLight,
+                      '半糖' => tr.msgHalf,
+                      '少糖' => tr.msgLess,
+                      '全糖' => tr.msgRegular,
+                      '去冰' => tr.msgNoIce,
+                      '微冰' => tr.msgExtraLightIce,
+                      '少冰' => tr.msgLessIce,
+                      '正常冰' => tr.msgRegularIce,
+                      '熱' => tr.msgHot,
+                      _ => o,
+                    }),
                     selected: value == o,
                     visualDensity: VisualDensity.compact,
                     showCheckmark: !_busy,

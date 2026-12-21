@@ -1,3 +1,4 @@
+import 'package:calorie_app/language.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -20,7 +21,7 @@ Color kcalColor(num v, [AppPalette colors = AppPalette.light]) => v.round() > 0
 
 String hhmm(DateTime t) {
   final h = t.hour, m = t.minute.toString().padLeft(2, '0');
-  final period = h < 11 ? '上午' : h < 13 ? '中午' : h < 18 ? '下午' : '晚上';
+  final period = h < 11 ? tr.msgAm : h < 13 ? tr.msgNoon : h < 18 ? tr.msgPm : tr.msgEvening;
   final h12 = h % 12 == 0 ? 12 : h % 12;
   return '$period $h12:$m';
 }
@@ -107,7 +108,7 @@ class EntryTile extends StatelessWidget {
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 20),
         decoration: BoxDecoration(color: AppColors.red, borderRadius: BorderRadius.circular(16)),
-        child: const Text('刪除', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+        child: Text(tr.msgDelete, style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
       ),
       confirmDismiss: (_) async {
         try {
@@ -239,7 +240,7 @@ class BalanceRing extends StatelessWidget {
           child: Center(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Text(signedKcal(net), style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: kcalColor(net, context.appColors))),
-              Text('淨熱量 kcal', style: TextStyle(fontSize: 10, color: context.appColors.muted)),
+              Text(tr.msgNetKcalAlt, style: TextStyle(fontSize: 10, color: context.appColors.muted)),
             ]),
           ),
         ),

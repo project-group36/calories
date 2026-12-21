@@ -1,3 +1,4 @@
+import 'package:calorie_app/language.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
@@ -42,14 +43,14 @@ class _AccountPageState extends State<AccountPage> {
       showDragHandle: true,
       builder: (context) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(leading: const Icon(Icons.photo_library_outlined), title: const Text('從相簿選擇'),
+          ListTile(leading: const Icon(Icons.photo_library_outlined), title: Text(tr.msgChooseFromGallery),
               onTap: () => Navigator.pop(context, 'gallery')),
-          ListTile(leading: const Icon(Icons.photo_camera_outlined), title: const Text('拍照'),
+          ListTile(leading: const Icon(Icons.photo_camera_outlined), title: Text(tr.msgTakePhoto),
               onTap: () => Navigator.pop(context, 'camera')),
           if (_me?.avatarVersion != null)
             ListTile(
               leading: Icon(Icons.delete_outline, color: context.appColors.red),
-              title: Text('移除頭像', style: TextStyle(color: context.appColors.red)),
+              title: Text(tr.msgRemovePhoto, style: TextStyle(color: context.appColors.red)),
               onTap: () => Navigator.pop(context, 'remove'),
             ),
           const SizedBox(height: 8),
@@ -91,14 +92,14 @@ class _AccountPageState extends State<AccountPage> {
   Widget build(BuildContext context) {
     final me = _me;
     return Scaffold(
-      appBar: AppBar(title: const Text('帳號設定')),
+      appBar: AppBar(title: Text(tr.msgAccountSettings)),
       body: me == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(padding: const EdgeInsets.fromLTRB(16, 24, 16, 16), children: [
               Center(
                 child: Semantics(
                   button: true,
-                  label: '變更頭像',
+                  label: tr.msgChangePhoto,
                   child: GestureDetector(
                     key: _kAvatar,
                     onTap: _uploading ? null : _changeAvatar,
@@ -126,7 +127,7 @@ class _AccountPageState extends State<AccountPage> {
                 ),
               ),
               const SizedBox(height: 8),
-              Text('點頭像可變更頭像', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: context.appColors.muted)),
+              Text(tr.msgTapToChangePhoto, textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: context.appColors.muted)),
               const SizedBox(height: 12),
               Text(me.displayName, textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
               Text('@${me.username}', textAlign: TextAlign.center, style: TextStyle(color: context.appColors.muted)),
@@ -138,9 +139,9 @@ class _AccountPageState extends State<AccountPage> {
                 child: Material(
                   type: MaterialType.transparency,
                   child: Column(children: [
-                    _row(Icons.alternate_email, '帳號', me.username, () => _open(UsernameEditPage(current: me.username))),
+                    _row(Icons.alternate_email, tr.msgUsername, me.username, () => _open(UsernameEditPage(current: me.username))),
                     Divider(height: 1, indent: 60, color: context.appColors.line),
-                    _row(Icons.lock_outline, '密碼', '••••••••', () => _open(const PasswordEditPage())),
+                    _row(Icons.lock_outline, tr.msgPassword, '••••••••', () => _open(const PasswordEditPage())),
                   ]),
                 ),
               ),
@@ -166,11 +167,11 @@ class _AccountPageState extends State<AccountPage> {
 // ---------- 規則（與後端 schemas.py 一致） ----------
 String? usernameProblem(String raw) {
   final v = raw.trim().toLowerCase();
-  if (v.isEmpty) return '請輸入帳號';
-  if (v.length > 30) return '帳號最多 30 個字元';
-  if (!RegExp(r'^[a-z0-9._]+$').hasMatch(v)) return '只能使用英文、數字、. 和 _';
-  if (v.startsWith('.') || v.endsWith('.')) return '不能以 . 開頭或結尾';
-  if (v.contains('..')) return '不能有連續的 .';
+  if (v.isEmpty) return tr.msgEnterAUsername;
+  if (v.length > 30) return tr.msgUpToCharacters;
+  if (!RegExp(r'^[a-z0-9._]+$').hasMatch(v)) return tr.msgUseLettersNumbersDots;
+  if (v.startsWith('.') || v.endsWith('.')) return tr.msgCannotStartOrEnd;
+  if (v.contains('..')) return tr.msgNoConsecutiveDots;
   return null;
 }
 
@@ -209,7 +210,7 @@ class _UsernameEditPageState extends State<UsernameEditPage> {
     final problem = _c.text == widget.current ? null : usernameProblem(_c.text);
     final canSave = !_busy && problem == null && _c.text.trim().toLowerCase() != widget.current;
     return Scaffold(
-      appBar: AppBar(title: const Text('帳號')),
+      appBar: AppBar(title: Text(tr.msgUsername)),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         TextField(
           controller: _c,
@@ -225,20 +226,19 @@ class _UsernameEditPageState extends State<UsernameEditPage> {
           onChanged: (_) => setState(() => _serverError = null),
           onSubmitted: (_) => _save(),
           decoration: InputDecoration(
-            labelText: '帳號',
+            labelText: tr.msgUsername,
             prefixText: '@',
             counterText: '${_c.text.length}/30',
             errorText: problem ?? _serverError,
           ),
         ),
         const SizedBox(height: 8),
-        Text('1–30 個字元，可用英文、數字、句點（.）和底線（_），不分大小寫；不能以句點開頭或結尾，也不能連續兩個句點。'
-            '改完之後請用新帳號登入。',
+        Text('${tr.msgCharactersAZAnd} ${tr.msgUseYourNewUsername}',
             style: TextStyle(fontSize: 12, color: context.appColors.muted)),
         const SizedBox(height: 24),
         FilledButton(
           onPressed: canSave ? _save : null,
-          child: _busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('儲存'),
+          child: _busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Text(tr.msgSave),
         ),
       ]),
     );
@@ -261,12 +261,12 @@ class _PasswordEditPageState extends State<PasswordEditPage> {
   Map<String, bool> get _rules {
     final p = _next.text;
     return {
-      '8–64 個字元': p.length >= 8 && p.length <= 64,
-      '包含英文字母': RegExp(r'[A-Za-z]').hasMatch(p),
-      '包含數字': RegExp(r'\d').hasMatch(p),
-      '不含空白': p.isNotEmpty && !RegExp(r'\s').hasMatch(p),
-      '和目前的密碼不同': p.isNotEmpty && p != _current.text,
-      '兩次輸入相同': p.isNotEmpty && p == _confirm.text,
+      tr.msgCharacters: p.length >= 8 && p.length <= 64,
+      tr.msgContainsALetter: RegExp(r'[A-Za-z]').hasMatch(p),
+      tr.msgContainsANumber: RegExp(r'\d').hasMatch(p),
+      tr.msgNoSpaces: p.isNotEmpty && !RegExp(r'\s').hasMatch(p),
+      tr.msgDifferentFromYourCurrent: p.isNotEmpty && p != _current.text,
+      tr.msgPasswordsMatch: p.isNotEmpty && p == _confirm.text,
     };
   }
 
@@ -278,7 +278,7 @@ class _PasswordEditPageState extends State<PasswordEditPage> {
     try {
       await Api.instance.changePassword(_current.text, _next.text);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('密碼已更新')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr.msgPasswordUpdated)));
       Navigator.pop(context, true);
     } on ApiError catch (e) {
       if (mounted) setState(() => _serverError = e.message);
@@ -294,13 +294,13 @@ class _PasswordEditPageState extends State<PasswordEditPage> {
     final rules = _rules;
     final canSave = !_busy && _current.text.isNotEmpty && rules.values.every((ok) => ok);
     return Scaffold(
-      appBar: AppBar(title: const Text('變更密碼')),
+      appBar: AppBar(title: Text(tr.msgChangePassword)),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        _field('目前的密碼', _current, autofocus: true, error: _serverError),
+        _field(tr.msgCurrentPassword, _current, autofocus: true, error: _serverError),
         const SizedBox(height: 12),
-        _field('新密碼', _next),
+        _field(tr.msgNewPassword, _next),
         const SizedBox(height: 12),
-        _field('再輸入一次新密碼', _confirm),
+        _field(tr.msgRepeatNewPassword, _confirm),
         const SizedBox(height: 12),
         AppCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -319,7 +319,7 @@ class _PasswordEditPageState extends State<PasswordEditPage> {
         const SizedBox(height: 24),
         FilledButton(
           onPressed: canSave ? _save : null,
-          child: _busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('更新密碼'),
+          child: _busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Text(tr.msgUpdatePassword),
         ),
       ]),
     );
@@ -341,7 +341,7 @@ class _PasswordEditPageState extends State<PasswordEditPage> {
           // 點眼睛切換三個密碼欄位的明碼顯示（共用同一個開關）
           suffixIcon: IconButton(
             icon: Icon(_show ? Icons.visibility_off : Icons.visibility, color: context.appColors.muted),
-            tooltip: _show ? '隱藏密碼' : '顯示密碼',
+            tooltip: _show ? tr.msgHidePassword : tr.msgShowPassword,
             onPressed: () => setState(() => _show = !_show),
           ),
         ),

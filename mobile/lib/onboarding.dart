@@ -1,3 +1,4 @@
+import 'package:calorie_app/language.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -42,7 +43,7 @@ class TourStep {
 
 /// 在目前畫面上蓋一層教學，依序框出 [steps]。
 /// 回傳 true 表示看完（最後一步按了 [lastLabel] 或點了按鈕），false 表示按了「略過」或返回鍵。
-Future<bool> showOnboardingTour(BuildContext context, List<TourStep> steps, {String lastLabel = '下一步'}) async {
+Future<bool> showOnboardingTour(BuildContext context, List<TourStep> steps, {String? lastLabel}) async {
   // 頁面還在換頁動畫（縮放、滑入）時量到的按鈕位置是錯的，等動畫結束再開始
   await _routeSettled(context);
   // 目標還沒畫出來（例如頁面還在讀資料）就稍等，最多 3 秒
@@ -56,7 +57,7 @@ Future<bool> showOnboardingTour(BuildContext context, List<TourStep> steps, {Str
     barrierDismissible: false,
     transitionDuration: const Duration(milliseconds: 220),
     reverseTransitionDuration: const Duration(milliseconds: 180),
-    pageBuilder: (context, animation, secondaryAnimation) => _Tour(steps: steps, lastLabel: lastLabel),
+    pageBuilder: (context, animation, secondaryAnimation) => _Tour(steps: steps, lastLabel: lastLabel ?? tr.msgNext),
     transitionsBuilder: (context, animation, secondaryAnimation, child) =>
         FadeTransition(opacity: animation, child: child),
   ));
@@ -163,7 +164,7 @@ class _TourState extends State<_Tour> {
     final card = _TourCard(
       key: ValueKey(_i),
       step: step,
-      nextLabel: _last ? widget.lastLabel : '下一步',
+      nextLabel: _last ? widget.lastLabel : tr.msgNext,
       onNext: _next,
       onSkip: () => Navigator.of(context).pop(false),
     );
@@ -232,7 +233,7 @@ class _TourCard extends StatelessWidget {
             Row(children: [
               Icon(Icons.touch_app_outlined, size: 16, color: context.appColors.limeInk),
               const SizedBox(width: 4),
-              Text('點亮起來的按鈕進去看看',
+              Text(tr.msgTapTheHighlightedButton,
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.appColors.limeInk)),
             ]),
           ],
@@ -241,7 +242,7 @@ class _TourCard extends StatelessWidget {
             TextButton(
               onPressed: onSkip,
               style: TextButton.styleFrom(foregroundColor: context.appColors.muted),
-              child: const Text('略過'),
+              child: Text(tr.msgSkip),
             ),
             const Spacer(),
             FilledButton(

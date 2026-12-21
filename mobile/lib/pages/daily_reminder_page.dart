@@ -1,3 +1,4 @@
+import 'package:calorie_app/language.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -37,7 +38,7 @@ class _DailyReminderPageState extends State<DailyReminderPage> {
   Future<void> _write(Future<bool> Function() action) async {
     setState(() => _saving = true);
     try {
-      if (!await action()) throw StateError('無法儲存提醒設定');
+      if (!await action()) throw StateError(tr.msgCouldNotSaveReminder);
       if (!mounted) return;
       final route = ModalRoute.of(context)!;
       if (route.isCurrent) {
@@ -48,7 +49,7 @@ class _DailyReminderPageState extends State<DailyReminderPage> {
     } catch (_) {
       if (!mounted) return;
       setState(() => _saving = false);
-      showError(context, '無法儲存提醒設定，請再試一次。');
+      showError(context, tr.msgCouldNotSaveReminderAlt);
     }
   }
 
@@ -70,32 +71,32 @@ class _DailyReminderPageState extends State<DailyReminderPage> {
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
         decoration: InputDecoration(labelText: label, suffixText: 'kcal'),
         validator: (value) =>
-            int.tryParse(value ?? '') == null ? '請輸入 0 或正整數' : null,
+            int.tryParse(value ?? '') == null ? tr.msgEnterAWholeNumber : null,
       );
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('每日熱量提醒')),
+        appBar: AppBar(title: Text(tr.msgDailyCalorieReminder)),
         body: Form(
           key: _form,
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              const Text('設定你希望每日淨熱量落在的區間。超出區間時，提醒會加上警示。'),
+              Text(tr.msgSetADailyNet),
               const SizedBox(height: 16),
-              _limit('赤字上限（−）', _deficit),
+              _limit(tr.msgDeficitLimit, _deficit),
               const SizedBox(height: 12),
-              _limit('盈餘上限（＋）', _surplus),
+              _limit(tr.msgSurplusLimit, _surplus),
               const SizedBox(height: 16),
               FormField<TimeOfDay>(
                 initialValue: _time,
-                validator: (value) => value == null ? '請選擇提醒時間' : null,
+                validator: (value) => value == null ? tr.msgSelectATime : null,
                 builder: (field) => InputDecorator(
                   decoration: InputDecoration(
-                      labelText: '提醒時間（台北時間）', errorText: field.errorText),
+                      labelText: tr.msgReminderTimeTaipei, errorText: field.errorText),
                   child: ListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: Text(_time?.format(context) ?? '選擇時間'),
+                    title: Text(_time?.format(context) ?? tr.msgChooseTime),
                     trailing: const Icon(Icons.schedule),
                     onTap: _saving
                         ? null
@@ -111,17 +112,17 @@ class _DailyReminderPageState extends State<DailyReminderPage> {
                 ),
               ),
               const SizedBox(height: 8),
-              const Text('每天在 App 內提醒一次。錯過時間會在當天再次開啟時顯示。'),
+              Text(tr.msgMissedRemindersAppearWhen),
               const SizedBox(height: 16),
               FilledButton(
-                  onPressed: _saving ? null : _save, child: const Text('儲存提醒')),
+                  onPressed: _saving ? null : _save, child: Text(tr.msgSaveReminder)),
               if (_saved != null)
                 TextButton(
                   onPressed: _saving
                       ? null
                       : () => _write(() => DailyReminderSettings.disable(
                           widget.preferences, widget.userId)),
-                  child: const Text('停用提醒'),
+                  child: Text(tr.msgDisableReminder),
                 ),
             ],
           ),
