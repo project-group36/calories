@@ -203,6 +203,7 @@ class FakeBackend {
     // 地圖底圖（運動結果頁）：測試沒有網路，給一張 1×1 的圖
     if (r.url.host == 'wmts.nlsc.gov.tw') return http.Response.bytes(pngBytes, 200, headers: {'content-type': 'image/png'});
     requests.add(r);
+    if (r.url.path == '/health') return http.Response('{"ok":true}', 200);
     final path = r.url.path;
     final body = !(r.headers['Content-Type'] ?? '').contains('json') || r.body.isEmpty ? null : jsonDecode(r.body);
     if (r.method == 'POST' && path == '/auth/register') {

@@ -77,7 +77,44 @@ class Api {
     }
   }
 
+  Future<void> warmUp() async {
+    var expired = false;
+    Future<void> probe() async {
+      for (var attempt = 0; ; attempt++) {
+        try {
+          final res = await http.get(Uri.parse('$apiBase/health'));
+          final data = _decode(res);
+          if (data is Map && data['ok'] == true) return;
+          throw ApiError(tr.unavailable);
+        } on ApiError catch (e) {
+          if (attempt > 0 || !const [502, 503, 504].contains(e.status)) rethrow;
+        } on http.ClientException {
+          if (attempt > 0) rethrow;
+        }
+        if (expired) return;
+        await Future<void>.delayed(const Duration(seconds: 2));
+        if (expired) return;
+      }
+    }
+
+    try {
+      await probe().timeout(const Duration(seconds: 90), onTimeout: () {
+        expired = true;
+        throw ApiError(tr.unavailable);
+      });
+    } on ApiError {
+      rethrow;
+    } catch (_) {
+      throw ApiError(tr.msgCannotReachTheServer);
+    }
+  }
+
   dynamic _decode(http.Response res) {
+    if (res.headers['cf-mitigated'] == 'challenge') throw ApiError(tr.challenge);
+    if (res.statusCode == 429) throw ApiError(tr.rateLimit, 429);
+    if (res.statusCode >= 500 || (res.headers['content-type'] ?? '').contains('text/html')) {
+      throw ApiError(tr.unavailable, res.statusCode);
+    }
     final text = utf8.decode(res.bodyBytes);
     final data = text.isEmpty ? null : jsonDecode(text);
     if (res.statusCode >= 200 && res.statusCode < 300) return data;

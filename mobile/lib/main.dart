@@ -34,6 +34,7 @@ class CalorieApp extends StatefulWidget {
 }
 
 class _CalorieAppState extends State<CalorieApp> {
+  late Future<void> _ready = Api.instance.warmUp();
   DailyCalorieReminder? _reminder;
 
   @override
@@ -64,7 +65,29 @@ class _CalorieAppState extends State<CalorieApp> {
         locale: language.value,
         supportedLocales: const [Locale('zh', 'TW'), Locale('en')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        home: widget.loggedIn ? const StartGate() : const AuthPage(),
+        home: FutureBuilder<void>(
+          future: _ready,
+          builder: (context, state) {
+            if (state.connectionState == ConnectionState.done && !state.hasError) {
+              return widget.loggedIn ? const StartGate() : const AuthPage();
+            }
+            return Scaffold(body: Center(child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Text(state.hasError ? state.error.toString() : tr.connecting,
+                    textAlign: TextAlign.center),
+                const SizedBox(height: 16),
+                if (state.hasError)
+                  FilledButton(
+                    onPressed: () => setState(() { _ready = Api.instance.warmUp(); }),
+                    child: Text(tr.retryConnection),
+                  )
+                else
+                  const CircularProgressIndicator(),
+              ]),
+            )));
+          },
+        ),
       );
 }
 

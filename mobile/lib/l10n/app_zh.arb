@@ -1,5 +1,5 @@
 {
-  "msgCannotReachTheServer": "連不到伺服器，請確認網路（第一次連線可能要等伺服器啟動約 30 秒）",
+  "msgCannotReachTheServer": "連不到伺服器，請確認網路後再試。",
   "msgSomethingWentWrongTry": "發生錯誤，請稍後再試",
   "msgUploadFailedCheckYour": "上傳失敗，請確認網路後再試一次",
   "msgRecognitionTimedOutPlease": "辨識逾時或網路中斷，請再試一次",
@@ -268,5 +268,10 @@
   "msgDelete": "刪除",
   "msgNetKcalAlt": "淨熱量 kcal",
   "day": "日",
-  "kilometers": "公里"
+  "kilometers": "公里",
+  "connecting": "正在連線，伺服器啟動可能需要約一分鐘…",
+  "challenge": "連線受到 Cloudflare 驗證限制，請稍後再試。",
+  "rateLimit": "請求過於頻繁，請稍後再試。",
+  "unavailable": "伺服器暫時無法使用，請稍後再試。",
+  "retryConnection": "重試"
 }

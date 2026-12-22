@@ -1,5 +1,5 @@
 {
-  "msgCannotReachTheServer": "Cannot reach the server. Check your connection.",
+  "msgCannotReachTheServer": "Could not reach the server. Check your connection.",
   "msgSomethingWentWrongTry": "Something went wrong. Try again later.",
   "msgUploadFailedCheckYour": "Upload failed. Check your connection.",
   "msgRecognitionTimedOutPlease": "Recognition timed out. Please try again.",
@@ -268,5 +268,10 @@
   "msgDelete": "Delete",
   "msgNetKcalAlt": "Net kcal",
   "day": "Day",
-  "kilometers": "km"
+  "kilometers": "km",
+  "connecting": "Connecting… The server may take a minute to start.",
+  "challenge": "Cloudflare verification required. Please try again later.",
+  "rateLimit": "Too many requests. Please try again later.",
+  "unavailable": "Server unavailable. Please try again later.",
+  "retryConnection": "Retry"
 }
