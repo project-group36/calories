@@ -1010,7 +1010,7 @@ void main() {
         await launch(tester);
 
         // 首頁覆蓋層：幾個簡短步驟
-        expect(find.text('歡迎使用 Calories App'), findsOneWidget);
+        expect(find.text('歡迎使用 CalBalance'), findsOneWidget);
         expect(find.text('略過'), findsOneWidget);
         await next(tester);
         expect(find.text('今日收支'), findsOneWidget);
@@ -1036,7 +1036,7 @@ void main() {
         expect((await SharedPreferences.getInstance()).getKeys().any((key) => key.startsWith('dailyReminder.')), isFalse);
 
         await launch(tester); // 重開 App
-        expect(find.text('歡迎使用 Calories App'), findsNothing);
+        expect(find.text('歡迎使用 CalBalance'), findsNothing);
       });
     });
 
@@ -1052,7 +1052,7 @@ void main() {
         expect(find.text('今日熱量收支'), findsOneWidget);
         expect(find.text('下一步'), findsNothing);
         await launch(tester);
-        expect(find.text('歡迎使用 Calories App'), findsNothing);
+        expect(find.text('歡迎使用 CalBalance'), findsNothing);
       });
     });
   });

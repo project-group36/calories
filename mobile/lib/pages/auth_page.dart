@@ -49,13 +49,11 @@ class _AuthPageState extends State<AuthPage> {
         child: ListView(padding: const EdgeInsets.fromLTRB(20, 28, 20, 20), children: [
           const Align(alignment: Alignment.centerRight, child: LanguageButton()),
           Row(children: [
-            Container(
-              width: 34, height: 34,
-              decoration: BoxDecoration(color: AppColors.lime, borderRadius: BorderRadius.circular(10)),
-              child: const Icon(Icons.local_fire_department, size: 20),
-            ),
+            Image.asset('assets/calbalance.png', width: 32, height: 32),
             const SizedBox(width: 8),
-            Text(tr.msgCalbalance, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+            Text(tr.msgCalbalance, style: const TextStyle(
+              color: Color(0xFF24443B), fontSize: 28, letterSpacing: -1.3, fontWeight: FontWeight.w700,
+            )),
           ]),
           const SizedBox(height: 18),
           Text(register ? tr.msgCreateAnAccountNto : tr.msgWelcomeBack,

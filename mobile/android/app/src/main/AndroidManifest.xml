@@ -17,7 +17,7 @@
 
     <!-- usesCleartextTraffic：開發期連本機 http 後端用，部署到 https 後可拿掉 -->
     <application
-        android:label="熱量收支"
+        android:label="CalBalance"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:usesCleartextTraffic="true">
